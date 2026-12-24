@@ -20,10 +20,39 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from .model import (
     BoardInstance, Component, Document, Net, Pad, PlaneZone, Primitive, Project, Track, Via,
+
 )
 
 class InvalidProjectError(ValueError):
     """输入不是有效的嘉立创 EDA .eprj3 工程。"""
+
+
+def count_projects_near(dir_path: str, max_depth: int = 3, limit: int = 20) -> int:
+    """统计目录子树（限深）内的 .eprj3 工程数，用于识别多工程集合目录。"""
+    if not dir_path or not os.path.isdir(dir_path):
+        return 0
+    found = 0
+
+    def walk(d: str, depth: int):
+        nonlocal found
+        if found >= limit or depth > max_depth:
+            return
+        try:
+            entries = os.listdir(d)
+        except OSError:
+            return
+        for name in entries:
+            p = os.path.join(d, name)
+            if os.path.isdir(p):
+                if depth + 1 <= max_depth:
+                    walk(p, depth + 1)
+            elif str(name).lower().endswith(".eprj3"):
+                found += 1
+                if found >= limit:
+                    return
+
+    walk(dir_path, 0)
+    return found
 
 
 FIELD_MAP: Dict[str, Tuple[str, ...]] = {

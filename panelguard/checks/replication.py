@@ -14,6 +14,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Set, Tuple
 
 from ..engine import BaseCheck, CheckResult, Issue
+from ..eprj3 import count_projects_near
 from ..model import Component, Document, Primitive, Project
 
 
@@ -64,11 +65,20 @@ def _find_author_bom(project: Project) -> str:
     base = project.source_path
     if not base:
         return ""
-    root = os.path.dirname(base) if os.path.isfile(base) else base
-    for d in (root, os.path.dirname(root), os.path.dirname(os.path.dirname(root))):
-        p = os.path.join(d, "BOM.csv")
+    cur = os.path.dirname(base) if os.path.isfile(base) else base
+    for _ in range(3):
+        if not cur or not os.path.isdir(cur):
+            break
+        p = os.path.join(cur, "BOM.csv")
         if os.path.isfile(p):
             return p
+        parent = os.path.dirname(cur)
+        if not parent or parent == cur:
+            break
+        # 不跨越含多个 .eprj3 的集合目录，避免把仓库总 BOM 串给单个工程
+        if count_projects_near(parent) > 1:
+            break
+        cur = parent
     return ""
 
 
@@ -191,7 +201,7 @@ def _multi_board_issues(project: Project, issues: List[Issue]) -> None:
 
 def _order_list(project: Project, comps: List[Component], author: Dict[str, Dict[str, str]],
                 matched_board: str) -> str:
-    """按板 + 立创编号合并数量的采购清单，直接可用于下单。"""
+    """按板 + 立创编号合并数量的候选清单；仅表示工程历史记录，不代表在售或可买齐。"""
     groups: Dict[Tuple[str, str], Dict] = {}
     for c in comps:
         b = _board_label(project, c.board_id)
@@ -212,7 +222,8 @@ def _order_list(project: Project, comps: List[Component], author: Dict[str, Dict
     for (b, cno), g in sorted(groups.items()):
         rows.append([b, cno, g["qty"], ", ".join(sorted(g["refs"], key=lambda x: (x[0], int(re.search(r"\d+", x).group()) if re.search(r"\d+", x) else 0))),
                      " / ".join(sorted(g["values"])), " / ".join(sorted(g["fps"])), " + ".join(sorted(g["src"]))])
-    return _csv_text(["板", "立创编号", "数量", "位号", "值/描述", "封装", "来源"], rows)
+    return _csv_text(["板", "候选立创编号", "板上数量", "位号", "值/描述", "封装", "来源", "下单前必做"],
+                     [r + ["逐项核对商城在售、价格、封装与作者备注；本表不含无C号器件"] for r in rows])
 
 
 def _author_bom_diff(project: Project, comps: List[Component], author: Dict[str, Dict[str, str]]) -> str:
@@ -262,9 +273,9 @@ class BomReadinessCheck(BaseCheck):
             b = _board_label(project, c.board_id)
             a = author.get(c.designator, {}) if b == matched_board else {}
             if c.supplier_part:
-                status = "可直接下单(C号)"
+                status = "工程内已记录C号(下单前核对在售/封装)"
             elif a.get("lcsc"):
-                status = "可按作者BOM下单(C号)"
+                status = "作者BOM记录C号(下单前核对在售/封装)"
             elif c.manufacturer_part or a.get("model"):
                 status = "可按型号检索"
             elif c.value or a.get("description"):
@@ -465,7 +476,11 @@ class FabricationProfileCheck(BaseCheck):
                 lt = str(p.attrs.get("layerType", ""))
                 if lt:
                     layer_types[lt] += 1
-            copper_layers = [t for t in ("TOP", "BOTTOM", "INNER", "PLANE") if layer_types.get(t)]
+            # 铜层数以「实际有走线或铺铜的铜层 ID」为准；
+            # LAYER 表中的 PLANE/SIGNAL 是层定义项而非真实铜层，直接计数会把 2 层板误报成 3 层。
+            used_layers = sorted({str(p.attrs.get("layerId")) for p in (by_type["LINE"] + by_type["POUR"])
+                                  if str(p.attrs.get("layerId", "")) not in ("", "None", "0")})
+            copper_layers = used_layers or [t for t in ("TOP", "BOTTOM", "INNER") if layer_types.get(t)]
             line_widths = [float(p.attrs["width"]) for p in by_type["LINE"]
                            if isinstance(p.attrs.get("width"), (int, float)) and p.attrs["width"] > 0]
             via_diams = [float(p.attrs["viaDiameter"]) for p in by_type["VIA"]
@@ -481,6 +496,8 @@ class FabricationProfileCheck(BaseCheck):
                 "units": {"length": "mil", "length_alt": "mm", "permittivity": "relative (Er)"},
                 "layers": copper_layers,
                 "layer_count": len(copper_layers),
+                "layer_count_method": "按实际有走线/铺铜的铜层 ID 统计（空板回退 TOP/BOTTOM/INNER 定义）",
+                "layer_types_raw": dict(layer_types),
                 "components": len([c for c in project.pcb_components if c.board_id == doc.uuid]),
                 "tracks": len(by_type["LINE"]),
                 "vias": len(by_type["VIA"]),
@@ -520,25 +537,29 @@ class ReplicationReportCheck(BaseCheck):
         results = results or {}
         score, breakdown = _score_breakdown(results)
         blocking = sum(1 for r in results.values() for i in r.issues if i.severity == "error")
-        # 只要存在阻断级错误，就绝不能给出「可直接复刻下单」的结论
+        # 分数仅衡量工程信息完整度，不是「能否下单」的通行证
         if blocking and score >= 60:
             score = 59
             breakdown.append(("存在阻断级错误，总分封顶", 0, 0,
                               f"{blocking} 项阻断错误未解决，需人工处理后重新体检"))
-        level = "可直接复刻下单" if score >= 85 else ("需补料/核对后下单" if score >= 60 else "需人工处理后再下单")
+        level = ("工程信息较完整（仍需逐项核对在售与选型）" if score >= 85 else
+                 ("信息不完整，需补齐缺料后再下单" if score >= 60 else
+                  "信息严重不足，不建议直接复刻"))
 
         issues: List[Issue] = []
         if score < 60:
             issues.append(Issue("warning", "REPLICATION_BLOCKED",
-                                f"可复刻性评分 {score}/100：{level}"))
+                                f"工程信息完整度 {score}/100：{level}"))
         metrics = {"replication_score": score, "level": level,
                    "pcbs": len(project.pcb_docs), "sch_pages": len(project.sch_docs),
                    "components": len(project.pcb_components),
                    "pads": sum(len(c.pads) for c in project.pcb_components),
                    "score_breakdown": [{"item": a, "max": b, "got": c, "reason": d}
                                        for a, b, c, d in breakdown]}
+        from ..newbie import render_newbie_guide
         return CheckResult(self.name, True, issues, metrics,
-                           {"replication_report.md": _render_markdown(project, metrics, results)})
+                           {"replication_report.md": _render_markdown(project, metrics, results),
+                            "复刻指南.html": render_newbie_guide(project, results)})
 
 
 def _score_breakdown(results: Dict[str, CheckResult]) -> Tuple[int, List[Tuple[str, int, int, str]]]:
@@ -629,7 +650,11 @@ def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResul
     lines = [
         f"# {proj.name} · 开源硬件复刻体检报告",
         "",
-        f"**可复刻性评分：{score}/100 — {level}**",
+        f"**工程信息完整度：{score}/100 — {level}**",
+        "",
+        "> **新手请先打开 `复刻指南.html`（双击即可看）**：里面按板推荐了该做哪一块、"
+        "这块板全部要买哪些料（含没有 C 号的器件怎么补）、打样下单照抄表、作者原文的装配避坑提醒。"
+        "本报告的分数只用于横向比较工程信息完备程度，**不代表能直接下单**。",
         "",
         f"- PCB：{metrics['pcbs']} 块 | 原理图页：{metrics['sch_pages']} 页",
         f"- 板上元件：{metrics['components']} 个 | 焊盘：{metrics['pads']} 个",
@@ -641,8 +666,8 @@ def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResul
     ]
     for row in metrics.get("score_breakdown", []):
         lines.append(f"| {row['item']} | {row['max']} | {row['got']} | {row['reason']} |")
-    lines += ["", "> 85 分及以上为「可直接复刻下单」，60–84 为「需补料/核对后下单」，低于 60 为「需人工处理后再下单」；"
-                  "存在阻断级错误时最高封顶 59 分，不会给出「可直接复刻下单」。", ""]
+    lines += ["", "> 分数只衡量工程信息完整度，不是能否下单的通行证；"
+                  "存在阻断级错误时最高封顶 59 分。能否配齐一套料，以 `复刻指南.html` 中「还没确定型号」的项数为准。", ""]
 
     board_titles = sorted({_board_label(proj, c.board_id) for c in proj.pcb_components})
     if len(board_titles) > 1:
@@ -679,13 +704,14 @@ def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResul
             lines.append("")
 
     lines += ["## 复刻者下一步", ""]
-    steps = []
+    steps = ["**新手请先双击打开 `复刻指南.html`**：按板选出该做哪一块，照完整采购表逐项补齐缺料，再导出 Gerber 打样。"]
     if bom:
         m = bom.metrics
         cross = m.get("author_bom_crosscheck") or {}
-        steps.append(f"打开 `bom_replication.csv`：{m.get('with_lcsc', 0)} 个器件有立创 C 号；"
-                     f"{m.get('with_mpn_only', 0)} 个可按厂商型号检索；{m.get('unidentified', 0)} 个需查选型。")
-        steps.append("直接拿 `lcsc_order_list.csv` 按板下单：已按「板 + 立创编号」合并数量并列出对应位号。")
+        steps.append(f"`bom_replication.csv`：{m.get('with_lcsc', 0)} 个器件工程内记录了 C 号；"
+                     f"{m.get('with_mpn_only', 0)} 个可按厂商型号检索；{m.get('unidentified', 0)} 个还没型号。")
+        steps.append("`lcsc_order_list.csv` 只是按板合并的**候选编号表**，不含无 C 号器件；"
+                     "下单前须逐项核对商城在售、价格、封装与作者备注，不可照单直接买齐。")
         if cross:
             owner = f"对应「{cross['board']}」" if cross.get("board") else "未能确认对应板"
             steps.append(f"对照 `author_bom_diff.csv` 查看作者 BOM 差异：作者 BOM {owner}，"

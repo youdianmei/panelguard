@@ -68,7 +68,8 @@ def _brief_metrics(name: str, m: Dict) -> str:
         return (f"板 {m.get('boards', 0)} | 走线 {m.get('total_tracks', 0)}"
                 f" | 过孔 {m.get('total_vias', 0)} | 详见 fabrication_profile.json")
     if name == "replication_report":
-        return f"{m.get('replication_score')}/100 ({m.get('level')}) | 评分构成见 replication_report.md"
+        return (f"工程信息完整度 {m.get('replication_score')}/100 ({m.get('level')}) "
+                f"| 新手先看 复刻指南.html，评分构成见 replication_report.md")
     return str(m)
 
 

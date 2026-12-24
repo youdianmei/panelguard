@@ -18,6 +18,7 @@ KNOWN_ARTIFACTS = {
     "net_issues.csv",
     "fabrication_profile.json",
     "replication_report.md",
+    "复刻指南.html",
     "report.json",
 }
 

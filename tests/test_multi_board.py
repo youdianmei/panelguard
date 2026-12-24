@@ -93,7 +93,8 @@ class TestMultiBoardReplication(unittest.TestCase):
         self.assertIn("3.3V", v1_c2["作者备注"])
         v1_u11 = [r for r in rows if "prototype" in r["板"] and r["位号"] == "U11"][0]
         self.assertEqual(v1_u11["作者LCSC"], "C15134")
-        self.assertEqual(v1_u11["采购状态"], "可按作者BOM下单(C号)")
+        self.assertEqual(v1_u11["采购状态"], "作者BOM记录C号(下单前核对在售/封装)")
+        self.assertNotIn("可直接下单", v1_u11["采购状态"])
         diff = self._csv("author_bom_diff.csv")
         self.assertTrue(any(r["位号"] == "C2" and "核心板模块" in r["作者描述"] for r in diff))
         self.assertTrue(any(r["位号"] == "ANT1" and r["状态"] == "仅工程有" for r in diff))
@@ -101,14 +102,15 @@ class TestMultiBoardReplication(unittest.TestCase):
     def test_5_lcsc_order_list_groups_by_board_and_cnumber(self):
         """按板 + C 号合并数量，复刻者可直接照单采购。"""
         rows = self._csv("lcsc_order_list.csv")
-        v2_cap = [r for r in rows if r["板"] == "PCB1" and r["立创编号"] == "C15850"]
+        v2_cap = [r for r in rows if r["板"] == "PCB1" and r["候选立创编号"] == "C15850"]
         self.assertEqual(len(v2_cap), 1)
-        self.assertEqual(v2_cap[0]["数量"], "4")
+        self.assertEqual(v2_cap[0]["板上数量"], "4")
         self.assertEqual(set(v2_cap[0]["位号"].split(", ")), {"C1", "C2", "C7", "C10"})
-        v1_u11 = [r for r in rows if "prototype" in r["板"] and r["立创编号"] == "C15134"]
+        self.assertIn("核对商城在售", v2_cap[0]["下单前必做"])
+        v1_u11 = [r for r in rows if "prototype" in r["板"] and r["候选立创编号"] == "C15134"]
         self.assertEqual(len(v1_u11), 1)
         self.assertEqual(v1_u11[0]["来源"], "作者BOM")
-        self.assertFalse(any("prototype" in r["板"] and r["立创编号"] == "C15850" for r in rows))
+        self.assertFalse(any("prototype" in r["板"] and r["候选立创编号"] == "C15850" for r in rows))
 
     def test_6_blocking_error_caps_score_below_60(self):
         """存在阻断级 error 时，评分封顶 59，不得显示「可直接复刻下单」。"""
@@ -119,7 +121,7 @@ class TestMultiBoardReplication(unittest.TestCase):
             r = self.engine.run(load_project(path))
             rep = r["replication_report"].metrics
             self.assertLessEqual(rep["replication_score"], 59, name)
-            self.assertEqual(rep["level"], "需人工处理后再下单", name)
+            self.assertIn("不建议直接复刻", rep["level"], name)
 
     def test_7_fabrication_profile_has_mm_units(self):
         """制造参数同时给出 mil 与 mm，避免复刻者手工换算。"""
