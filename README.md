@@ -18,7 +18,7 @@
 
 ## 核心特点
 
-1. **真接入，不造假**：解析符合官方《嘉立创EDA文件格式 V3》的 `.eprj3` 日志源码（zip → 逐行 `外层||内层|` → DOCHEAD 分档 → 最终一致性 ticket 判优 → 原子删除）。字段映射集中在 `eprj3.FIELD_MAP`，装好客户端后可直接对真实工程校准。
+1. **真接入，不造假**：按嘉立创 EDA 专业版 4.1.140 官方格式解析 `.eprj3` **文件夹工程**（`pcb/*.epcb2`、`sch/*/*.esch2`、`panel/*.epan2` 逐行 `外层||内层|` → DOCHEAD 分档 → 最终一致性 ticket 大者胜／client 小者胜 → `||""` 原子删除）。位号来自 `ATTR(parentId, key="Designator")`，网络来自 `PAD/LINE/VIA/POUR.netName` 与 `NET` keyed id，差分对来自 `NET.differentialName`。全部样例已通过官方 `lceda-pro format validate`（0 error / 0 warning），并被客户端 `lceda-pro open` 真实加载。
 2. **平台底座，能力可横向生长**：所有能力以 `BaseCheck` 插件挂载 `Engine`，新增能力只需继承并注册，不动解析核心。
 3. **检测 → 修复 → 复验闭环**：不止报错，还能把位号重映射应用回工程，量化展示可下单评分提升。
 4. **纯标准库、可离线运行**：核心引擎与样例工程无需安装客户端即可跑通与测试；`adapter_cli.py` 提供可插拔的官方 CLI 适配器。
@@ -52,11 +52,11 @@ python3 -m panelguard.cli fixtures/panel_mixed.eprj3 -o out
 # 执行检测→修复→复验闭环
 python3 -m panelguard.cli fixtures/panel_mixed.eprj3 --fix -o out_fixed
 
-# 跑全部测试（11 个）
+# 跑全部测试（13 个）
 python3 -m unittest discover -s tests -v
 ```
 
-对真实工程：把 `.eprj3` 路径传给 `project` 参数即可；如需通过官方 CLI 导出，先用 `adapter_cli.detect_cli()` 确认客户端已安装（V4.1.70+）。
+对真实工程：把 `.eprj3` 文件夹路径传给 `project` 参数即可；可用官方 CLI 校验源码合法性：`lceda-pro format validate --file <.../pcb/BoardA.epcb2>`。客户端 V4.1.70+ 内置 CLI，`adapter_cli.detect_cli()` 可探测。
 
 ## 输出产物
 
@@ -67,7 +67,7 @@ python3 -m unittest discover -s tests -v
 
 ## 目标验收与诚实边界
 
-见 [ACCEPTANCE.md](ACCEPTANCE.md)。离线样例按官方 V3 格式规范构造，可完整复现解析与全部能力；**真实 `.eprj3` 的字段映射与 CLI 导出链路需在装好嘉立创 EDA 专业版客户端后用真工程校准**（这是待办项，不伪称已完成）。
+见 [ACCEPTANCE.md](ACCEPTANCE.md)。样例已按 4.1.140 官方格式构造并通过 `lceda-pro format validate`（0 error / 0 warning）与 `lceda-pro open` 加载验证；仍待办的是在**用户自己真实设计的项目**上做最终业务校准与演示视频。
 
 ## 许可证
 
