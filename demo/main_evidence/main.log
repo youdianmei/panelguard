@@ -1,0 +1,651 @@
+{
+  "board": "6c5a30410389ff37",
+  "net": "VBAT",
+  "amps": 3.0,
+  "source": "J1:1",
+  "sinks": [
+    "C1:2",
+    "U1:1",
+    "U1:3"
+  ],
+  "sink_currents": {
+    "C1:2": 1.0,
+    "U1:1": 1.0,
+    "U1:3": 1.0
+  },
+  "load_mode": "equal_split",
+  "copper_oz": 1.0,
+  "copper_oz_assumed": false,
+  "board_thickness_mil": 62.45,
+  "thickness_assumed": false,
+  "solver_model": "multi_load_tree",
+  "target_delta_t_c": 10.0,
+  "total_resistance_mohm": 9.576,
+  "max_voltage_drop_mv": 4.89422489114659,
+  "max_delta_t_c": 31.34,
+  "bottleneck": {
+    "record_id": "449963ae14084738",
+    "line_no": 3462,
+    "layer": 1,
+    "width_mil": 30.0,
+    "length_mil": 99.37,
+    "resistance_mohm": 1.6314082970488633,
+    "current_a": 3.0,
+    "voltage_drop_mv": 4.89422489114659,
+    "power_mw": 14.68267467343977,
+    "delta_t_c": 31.34052159263416,
+    "recommended_width_mil": 197.04662634451023,
+    "x1": 3304.37,
+    "y1": -564.37,
+    "x2": 3304.37,
+    "y2": -465.0,
+    "pour_covered": false
+  },
+  "segments": [
+    {
+      "record_id": "449963ae14084738",
+      "line_no": 3462,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 99.37,
+      "resistance_mohm": 1.6314082970488633,
+      "current_a": 3.0,
+      "voltage_drop_mv": 4.89422489114659,
+      "power_mw": 14.68267467343977,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3304.37,
+      "y1": -564.37,
+      "x2": 3304.37,
+      "y2": -465.0,
+      "pour_covered": false
+    },
+    {
+      "record_id": "df23fa9d30788cad",
+      "line_no": 3461,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 94.32281202010466,
+      "resistance_mohm": 1.5485460212395992,
+      "current_a": 3.0,
+      "voltage_drop_mv": 4.645638063718797,
+      "power_mw": 13.936914191156392,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3371.0663,
+      "y1": -631.0663,
+      "x2": 3304.37,
+      "y2": -564.37,
+      "pour_covered": false
+    },
+    {
+      "record_id": "c16ec21f66c49c90",
+      "line_no": 3460,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 85.39300000000003,
+      "resistance_mohm": 1.401940713594582,
+      "current_a": 3.0,
+      "voltage_drop_mv": 4.205822140783746,
+      "power_mw": 12.617466422351239,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3456.4593,
+      "y1": -631.0663,
+      "x2": 3371.0663,
+      "y2": -631.0663,
+      "pour_covered": false
+    },
+    {
+      "record_id": "a984cbc7be3d6b4c",
+      "line_no": 3455,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 12.078373772159914,
+      "resistance_mohm": 0.19829686209881311,
+      "current_a": 3.0,
+      "voltage_drop_mv": 0.5948905862964393,
+      "power_mw": 1.784671758889318,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3465.0,
+      "y1": -639.607,
+      "x2": 3456.4593,
+      "y2": -631.0663,
+      "pour_covered": false
+    },
+    {
+      "record_id": "f466ed03ba19d763",
+      "line_no": 3522,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 2.7860007178748347,
+      "resistance_mohm": 0.06860880577727323,
+      "current_a": 2.0,
+      "voltage_drop_mv": 0.13721761155454645,
+      "power_mw": 0.2744352231090929,
+      "delta_t_c": 22.913472072686037,
+      "recommended_width_mil": 78.40822035669812,
+      "x1": 3304.37,
+      "y1": -397.15,
+      "x2": 3302.4,
+      "y2": -395.18,
+      "pour_covered": false
+    },
+    {
+      "record_id": "f2dcd16313331a83",
+      "line_no": 3521,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 67.85000000000002,
+      "resistance_mohm": 1.6708924165457189,
+      "current_a": 2.0,
+      "voltage_drop_mv": 3.3417848330914377,
+      "power_mw": 6.683569666182875,
+      "delta_t_c": 22.913472072686037,
+      "recommended_width_mil": 78.40822035669812,
+      "x1": 3304.37,
+      "y1": -465.0,
+      "x2": 3304.37,
+      "y2": -397.15,
+      "pour_covered": false
+    },
+    {
+      "record_id": "ec7e683b1de20c54",
+      "line_no": 3531,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 15.47602185576136,
+      "resistance_mohm": 0.3811166920720332,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.3811166920720332,
+      "power_mw": 0.3811166920720332,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3238.5432,
+      "y1": -384.2368,
+      "x2": 3227.6,
+      "y2": -395.18,
+      "pour_covered": false
+    },
+    {
+      "record_id": "15a9133659c8ba4d",
+      "line_no": 3530,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 16.248700000000042,
+      "resistance_mohm": 0.4001448726415105,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.4001448726415105,
+      "power_mw": 0.4001448726415105,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3238.5432,
+      "y1": -367.9881,
+      "x2": 3238.5432,
+      "y2": -384.2368,
+      "pour_covered": false
+    },
+    {
+      "record_id": "26f9c89464d4d7e9",
+      "line_no": 3529,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 13.241847269924016,
+      "resistance_mohm": 0.32609730559134364,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.32609730559134364,
+      "power_mw": 0.32609730559134364,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3247.9066,
+      "y1": -358.6247,
+      "x2": 3238.5432,
+      "y2": -367.9881,
+      "pour_covered": false
+    },
+    {
+      "record_id": "25da1b0710b1ce3a",
+      "line_no": 3528,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 34.1868000000004,
+      "resistance_mohm": 0.84189336574747,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.84189336574747,
+      "power_mw": 0.84189336574747,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3282.0934,
+      "y1": -358.6247,
+      "x2": 3247.9066,
+      "y2": -358.6247,
+      "pour_covered": false
+    },
+    {
+      "record_id": "25a1c1b2a32bc267",
+      "line_no": 3527,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 13.241847269924016,
+      "resistance_mohm": 0.32609730559134364,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.32609730559134364,
+      "power_mw": 0.32609730559134364,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3291.4568,
+      "y1": -367.9881,
+      "x2": 3282.0934,
+      "y2": -358.6247,
+      "pour_covered": false
+    },
+    {
+      "record_id": "17742b1e5833cc22",
+      "line_no": 3526,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 16.248700000000042,
+      "resistance_mohm": 0.4001448726415105,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.4001448726415105,
+      "power_mw": 0.4001448726415105,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3291.4568,
+      "y1": -384.2368,
+      "x2": 3291.4568,
+      "y2": -367.9881,
+      "pour_covered": false
+    },
+    {
+      "record_id": "c646c3b1a76bbd27",
+      "line_no": 3525,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 15.47602185576136,
+      "resistance_mohm": 0.3811166920720332,
+      "current_a": 1.0,
+      "voltage_drop_mv": 0.3811166920720332,
+      "power_mw": 0.3811166920720332,
+      "delta_t_c": 8.807996138943826,
+      "recommended_width_mil": 16.22566539254696,
+      "x1": 3302.4,
+      "y1": -395.18,
+      "x2": 3291.4568,
+      "y2": -384.2368,
+      "pour_covered": false
+    }
+  ],
+  "vias": [],
+  "max_via_delta_t_c": 0.0,
+  "pour_info": {
+    "count": 4,
+    "by_net_layer": {
+      "GND@L1": 3,
+      "GND@L2": 1
+    },
+    "reference_layers": [
+      1,
+      2
+    ]
+  },
+  "assumptions": [
+    "铜厚按 LAYER_PHYS 解析为 1 oz（1 oz = 1.378 mil）",
+    "板厚按 LAYER_PHYS 累加为 62.4 mil",
+    "过孔按典型 1 mil 镀铜壁建模，孔壁电阻 R=ρL/(πdt)，温升按 IPC-2221 等效截面近似",
+    "供电拓扑为最小电阻生成树，各段电流等于其下游负载电流之和；采用 IPC-2221 静态近似，不替代热仿真与 EDA DRC",
+    "焊盘板坐标由嘉立创 EDA CLI getAllPinsByPrimitiveId 实测读取，未自行推算",
+    "工程含 4 个 POUR 铺铜区（GND@L1:3, GND@L2:1）；因铺铜实际填充宽度需 EDA 重算，未把铺铜面积折算为温升折减，结果偏保守",
+    "未提供各负载实测电流，按 3 个负载均分 3 A（每路 1 A）；可用 --load-map 指定真实分配"
+  ],
+  "warnings": [
+    "负载电流为均分假设，实际器件电流不同会改变瓶颈位置",
+    "瓶颈温升 31.3℃ 超过目标 10℃，该段电流 3 A，建议线宽 30 → 197.0 mil"
+  ],
+  "sink": "C1:2、U1:1、U1:3",
+  "cli_drc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": []
+  },
+  "cli_pads_count": 148,
+  "return_path": {
+    "reference_layers": [
+      1,
+      2
+    ],
+    "pour_distribution": {
+      "GND@L1": 3,
+      "GND@L2": 1
+    },
+    "gnd_via_count": 58,
+    "layer_change_via_count": 14,
+    "radius_mil": 25.0,
+    "covered_count": 0,
+    "missing_count": 14,
+    "covered": [],
+    "missing": [
+      {
+        "id": "3fba3ad5cb6679bb",
+        "net": "GPS_ANT",
+        "x": 2240.0,
+        "y": -680.0,
+        "nearest_gnd_via_mil": 45.28,
+        "proposed_stitching_via": {
+          "x": 2290.0,
+          "y": -630.0,
+          "near_net": "GPS_ANT",
+          "near_via": "3fba3ad5cb6679bb",
+          "distance_mil": 70.71
+        }
+      },
+      {
+        "id": "8c5925178c66fcc6",
+        "net": "3.3V_AON",
+        "x": 3282.714,
+        "y": -181.641,
+        "nearest_gnd_via_mil": 127.57,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "da1ff27c29f79c25",
+        "net": "3.3V_AON",
+        "x": 2405.0,
+        "y": -225.0,
+        "nearest_gnd_via_mil": 75.17,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "7687be21a49c4037",
+        "net": "ACC_INT2",
+        "x": 2250.0,
+        "y": -325.0,
+        "nearest_gnd_via_mil": 152.07,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "af4df30f531dbe1a",
+        "net": "ACC_INT1",
+        "x": 2250.0,
+        "y": -355.8019,
+        "nearest_gnd_via_mil": 160.04,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "1233866c67963a24",
+        "net": "ACC_SCL",
+        "x": 2270.0,
+        "y": -395.0,
+        "nearest_gnd_via_mil": 125.9,
+        "proposed_stitching_via": {
+          "x": 2270.0,
+          "y": -445.0,
+          "near_net": "ACC_SCL",
+          "near_via": "1233866c67963a24",
+          "distance_mil": 50.0
+        }
+      },
+      {
+        "id": "079f8ff5d5b8a4fd",
+        "net": "ACC_SDA",
+        "x": 2397.5118,
+        "y": -385.89,
+        "nearest_gnd_via_mil": 85.93,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "57fe714cbf3f9595",
+        "net": "ACC_SCL",
+        "x": 2405.0,
+        "y": -350.0,
+        "nearest_gnd_via_mil": 50.25,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "e8049a28f9044a8f",
+        "net": "ACC_INT2",
+        "x": 2600.0,
+        "y": -370.0,
+        "nearest_gnd_via_mil": 80.0,
+        "proposed_stitching_via": {
+          "x": 2637.5,
+          "y": -407.5,
+          "near_net": "ACC_INT2",
+          "near_via": "e8049a28f9044a8f",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "cc645a7e2d538b8b",
+        "net": "ACC_INT1",
+        "x": 2600.0,
+        "y": -330.0,
+        "nearest_gnd_via_mil": 40.0,
+        "proposed_stitching_via": {
+          "x": 2662.5,
+          "y": -392.5,
+          "near_net": "ACC_INT1",
+          "near_via": "cc645a7e2d538b8b",
+          "distance_mil": 88.39
+        }
+      },
+      {
+        "id": "66455462a8098b75",
+        "net": "GPS_EN",
+        "x": 2642.5433,
+        "y": -809.9979,
+        "nearest_gnd_via_mil": 144.93,
+        "proposed_stitching_via": {
+          "x": 2605.0433,
+          "y": -772.4979,
+          "near_net": "GPS_EN",
+          "near_via": "66455462a8098b75",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "5a6dc5770f813518",
+        "net": "USER_BTN",
+        "x": 3241.1118,
+        "y": -666.3783,
+        "nearest_gnd_via_mil": 107.55,
+        "proposed_stitching_via": {
+          "x": 3278.6118,
+          "y": -628.8783,
+          "near_net": "USER_BTN",
+          "near_via": "5a6dc5770f813518",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "bd284ebf78e07229",
+        "net": "RST",
+        "x": 3470.0,
+        "y": -75.0,
+        "nearest_gnd_via_mil": 172.94,
+        "proposed_stitching_via": {
+          "x": 3507.5,
+          "y": -37.5,
+          "near_net": "RST",
+          "near_via": "bd284ebf78e07229",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "0e8a08acfc7d8b6e",
+        "net": "GPS_RST",
+        "x": 2443.5138,
+        "y": -752.7881,
+        "nearest_gnd_via_mil": 80.45,
+        "proposed_stitching_via": {
+          "x": 2493.5138,
+          "y": -802.7881,
+          "near_net": "GPS_RST",
+          "near_via": "0e8a08acfc7d8b6e",
+          "distance_mil": 70.71
+        }
+      }
+    ],
+    "assumptions": [
+      "以 POUR 元信息中的 GND 铺铜层作为参考平面（L1、L2）",
+      "以非 GND 换层过孔 25 mil 内是否存在 GND 缝合过孔作为回流连续性判据",
+      "缝合过孔坐标按同层异网走线/过孔几何避障给出，最终仍须经重建铺铜 + 原生 DRC 复验",
+      "本分析不判定参考平面被走线割裂，也不做阻抗或 EMI 场仿真"
+    ]
+  },
+  "source_file": "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker\\pcb\\PCB1.epcb2",
+  "baseline_validation": {
+    "error": 9,
+    "warning": 1,
+    "info": 1,
+    "byCode": {
+      "SCHEMA_REQUIRED": 9,
+      "REF_DANGLING": 1,
+      "REF_UNVERIFIABLE": 1
+    }
+  },
+  "writeback": {
+    "available": true,
+    "record_id": "449963ae14084738",
+    "thermal_width_mil": 197.05,
+    "manufacturable_width_mil": 82.85,
+    "achievable_delta_t_c": 16.92,
+    "target_met": false,
+    "max_safe_current_a": 2.049,
+    "given_current_a": 3.0,
+    "drc_state": "passed",
+    "drc_count": 0,
+    "converged": true,
+    "output_file": "solver_out\\PCB1.epcb2",
+    "after_validation": {
+      "error": 9,
+      "warning": 1,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 9,
+        "REF_DANGLING": 1,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "no_new_errors": true,
+    "iterations": [
+      {
+        "width_mil": 197.05,
+        "drc_count": 12,
+        "state": "failed"
+      },
+      {
+        "width_mil": 113.52,
+        "drc_count": 5,
+        "state": "failed"
+      },
+      {
+        "width_mil": 71.76,
+        "drc_count": 0,
+        "state": "passed"
+      },
+      {
+        "width_mil": 92.64,
+        "drc_count": 3,
+        "state": "failed"
+      },
+      {
+        "width_mil": 82.2,
+        "drc_count": 0,
+        "state": "passed"
+      },
+      {
+        "width_mil": 87.42,
+        "drc_count": 2,
+        "state": "failed"
+      },
+      {
+        "width_mil": 84.81,
+        "drc_count": 2,
+        "state": "failed"
+      },
+      {
+        "width_mil": 83.51,
+        "drc_count": 2,
+        "state": "failed"
+      },
+      {
+        "width_mil": 82.85,
+        "drc_count": 0,
+        "state": "passed"
+      }
+    ],
+    "blocking_violations": [
+      {
+        "errorType": "Safe Spacing",
+        "obj1": "86ad8cf4226dcd98",
+        "obj2": "449963ae14084738",
+        "position": {
+          "x": 3284.685,
+          "y": -445.315
+        }
+      },
+      {
+        "errorType": "Safe Spacing",
+        "obj1": "659536e588f028a9",
+        "obj2": "449963ae14084738",
+        "position": {
+          "x": 3284.685,
+          "y": -445.315
+        }
+      }
+    ]
+  },
+  "strategies": [
+    {
+      "name": "adaptive_widen",
+      "title": "加宽瓶颈段（重建铺铜 + 原生 DRC 门禁）",
+      "adoptable": true,
+      "drc_count": 0,
+      "width_mil": 82.85,
+      "delta_t_c": 16.92,
+      "target_met": false,
+      "description": "瓶颈段可安全加宽至 82.85 mil，3A 下最高温升由原值降至 16.92℃，原生 DRC 0 违规（含铺铜重建）；仍未达到 10℃ 目标，需配合下列策略。",
+      "output_file": "solver_out\\PCB1.epcb2"
+    },
+    {
+      "name": "derate_current",
+      "title": "降流 / 限流（0-DRC 下确定性上限）",
+      "adoptable": true,
+      "drc_count": 0,
+      "max_current_a": 2.049,
+      "description": "保持当前布局与 82.85 mil 线宽、原生 DRC 0 违规的前提下，该路径满足 10℃ 温升目标的最大电流为 2.049 A（给定 3 A）。可用限流、分流或并联供电实现。"
+    },
+    {
+      "name": "parallel_copper_or_layout_rework",
+      "title": "并联铜 / 改布局（达到目标温升所需）",
+      "adoptable": false,
+      "required_equivalent_width_mil": 197.05,
+      "extra_width_mil": 114.2,
+      "blocking_violations": [
+        {
+          "errorType": "Safe Spacing",
+          "obj1": "86ad8cf4226dcd98",
+          "obj2": "449963ae14084738",
+          "position": {
+            "x": 3284.685,
+            "y": -445.315
+          }
+        },
+        {
+          "errorType": "Safe Spacing",
+          "obj1": "659536e588f028a9",
+          "obj2": "449963ae14084738",
+          "position": {
+            "x": 3284.685,
+            "y": -445.315
+          }
+        }
+      ],
+      "description": "要在 3 A 下达到 10℃，该段等效铜宽需 197.0 mil，超出 0-DRC 单段上限 82.85 mil 约 114.2 mil。需通过新增同网并联走线/铺铜、增加并联过孔，或挪动下列 DRC 阻挡对象后重布；本工具未生成该改版，禁止直接采用未过门禁的副本。"
+    }
+  ],
+  "report_html": "solver_out\\载流温升报告.html"
+}

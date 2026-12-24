@@ -18,7 +18,7 @@
 | A14 | 新手可发现性：统一主入口 `python -m panelguard`、探查命令 `python -m panelguard.inspect` 与回流命令 `python -m panelguard.return_path` | `TestInspect`；BREATH-555 上直接探查并求解出 89 焊盘 | 已通过 |
 | A15 | **模型驱动策略决策**与兼容性实测：模型在引擎已验候选策略中输出结构化 JSON，确定性验收器检查策略合法性、数值一致、不臆造电流、未达标诚实标注；同一版本同一组 2 样例留厂商/版本/命令/预期结果 | `benchmarks/model_compatibility.json`：`qwen3:8b`、`llama3.1:8b` 均 2/2 通过（2 家厂商）；`gemma3:4b` 0/2（温升方向与 DRC 结论矛盾）被拦截、`qwen2.5vl:3b` 1/2 不计入；`tests/test_ai_advisor.py` | 已通过 |
 | A16 | GitHub 公开仓库、中文 README、目标验收表、≥3 个可运行测试案例与连续 Commit | 本地 30+ 连续真实 Commit、**57 个 unittest**、中文 README 与测试预期表；**公开仓库推送待本人账号执行** | 待本人账号执行 |
-| A17 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | 现有 `demo/panelguard_demo.mp4` 为旧版复刻体检演示（12 章节真实运行）；**主线切换后的新版演示视频待录制与发布** | 待重录 |
+| A17 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | `demo/panelguard_main_demo.mp4`：112 秒 1280×720 图形动画版，9 章节（真实板级图推进、电流粒子流、温升条形、9 次二分 DRC 收敛、缝合过孔闭合、模型决策验收、真实 HTML 报告截图），由 `demo/record_visual_demo.py` 从 `demo/main_evidence/` 与 `solver_out/` 真实产物生成并逐章抽帧复验；**平台发布待本人账号执行** | 已成片，待发布 |
 | A18 | 赛事页实名报名立项与作品提交 | 文案见 `demo/SUBMISSION.md`；**须本人嘉立创账号完成** | 待本人账号执行 |
 
 ## 诚实边界

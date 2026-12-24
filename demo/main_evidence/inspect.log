@@ -1,0 +1,110 @@
+{
+  "project": "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3",
+  "pcb_count": 2,
+  "boards": [
+    {
+      "uuid": "6c5a30410389ff37",
+      "lines": 376,
+      "vias": 72,
+      "pours": 4,
+      "nets": {
+        "3.3V_AON": 67,
+        "GND": 54,
+        "3.3V_SW": 27,
+        "VBAT": 22,
+        "ACC_SDA": 16,
+        "OLED_SCL": 16,
+        "OLED_SDA": 16,
+        "RST": 16,
+        "ACC_SCL": 15,
+        "SPI_MISO": 14,
+        "GPS_RX": 13,
+        "ACC_INT1": 13,
+        "SPI_CS": 12,
+        "ACC_INT2": 12,
+        "GPS_EN": 10,
+        "GPS_RST": 9,
+        "BAT_ADC": 8,
+        "GPS_BCKP": 7,
+        "USER_BTN": 6,
+        "FLASH_IO3": 5,
+        "SPI_SCK": 5,
+        "GPS_ANT": 4,
+        "GPS_TX": 4,
+        "GPS_RXD": 2,
+        "SPI_MOSI": 2,
+        "FLASH_IO2": 1
+      }
+    },
+    {
+      "uuid": "6913e0292d4d4a57b1e40cac7c67ece0",
+      "lines": 216,
+      "vias": 73,
+      "pours": 0,
+      "nets": {
+        "GND": 41,
+        "3V3": 35,
+        "SDA": 27,
+        "SCL": 21,
+        "GPSEN": 18,
+        "BAT": 15,
+        "GPSRX": 12,
+        "SCK": 9,
+        "GPSTX": 7,
+        "MOSI": 6,
+        "RST": 6,
+        "ADC": 5,
+        "RSTPORT": 4,
+        "USR": 3,
+        "CS": 3,
+        "MISO": 2,
+        "GPSANT": 2
+      }
+    }
+  ],
+  "selected_board": "6c5a30410389ff37",
+  "copper_oz": 1.0,
+  "copper_oz_assumed": false,
+  "source_file": "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker\\pcb\\PCB1.epcb2",
+  "net": "VBAT",
+  "net_segments": 22,
+  "net_vias": 0,
+  "cli_available": true,
+  "pads": [
+    {
+      "label": "M1:2",
+      "x": 155,
+      "y": -296
+    },
+    {
+      "label": "M1:1",
+      "x": 55,
+      "y": -296
+    },
+    {
+      "label": "R5:2",
+      "x": 154.7,
+      "y": -200
+    },
+    {
+      "label": "C1:2",
+      "x": 3304.4,
+      "y": -465
+    },
+    {
+      "label": "U1:1",
+      "x": 3227.6,
+      "y": -395.2
+    },
+    {
+      "label": "U1:3",
+      "x": 3302.4,
+      "y": -395.2
+    },
+    {
+      "label": "J1:1",
+      "x": 3465,
+      "y": -639.6
+    }
+  ]
+}

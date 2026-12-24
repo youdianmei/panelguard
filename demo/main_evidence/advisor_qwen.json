@@ -1,0 +1,70 @@
+{
+  "ok": true,
+  "model": "qwen3:8b",
+  "advice": "{\"selected_strategy\":\"derate_current\",\"reason\":\"用户给定电流3.0 A，总电阻9.576 mΩ，温升31.34 ℃超目标10.0 ℃\",\"next_action\":\"需降流 / 限流至2.049 A以满足温升目标\"}",
+  "decision": {
+    "selected_strategy": "derate_current",
+    "reason": "用户给定电流3.0 A，总电阻9.576 mΩ，温升31.34 ℃超目标10.0 ℃",
+    "next_action": "需降流 / 限流至2.049 A以满足温升目标"
+  },
+  "verification": {
+    "ok": true,
+    "checks": [
+      {
+        "check": "结构化 JSON 输出",
+        "pass": true,
+        "detail": "须输出合法 JSON 对象"
+      },
+      {
+        "check": "策略在候选集中",
+        "pass": true,
+        "detail": "选定 derate_current；允许：adaptive_widen, derate_current, none, parallel_copper_or_layout_rework"
+      },
+      {
+        "check": "关键数值一致",
+        "pass": true,
+        "detail": "命中 3/7：最高温升, 瓶颈电流, 最大安全电流"
+      },
+      {
+        "check": "电流不臆造",
+        "pass": true,
+        "detail": "须显式出现给定电流 3 A（不得只出现在其它数字中）"
+      },
+      {
+        "check": "无夸大承诺",
+        "pass": true,
+        "detail": "命中违禁词：无"
+      },
+      {
+        "check": "未达标诚实标注",
+        "pass": true,
+        "detail": "须写明「需改版 / 未达标 / 禁止直接采用 / 降流 / 限流」之一"
+      },
+      {
+        "check": "温升超标方向正确",
+        "pass": true,
+        "detail": "误判词：无"
+      },
+      {
+        "check": "理由与动作非空",
+        "pass": true,
+        "detail": "reason 与 next_action 均须非空"
+      }
+    ],
+    "decision": {
+      "selected_strategy": "derate_current",
+      "reason": "用户给定电流3.0 A，总电阻9.576 mΩ，温升31.34 ℃超目标10.0 ℃",
+      "next_action": "需降流 / 限流至2.049 A以满足温升目标"
+    }
+  },
+  "error": null,
+  "sample": {
+    "net": "VBAT",
+    "amps": 3.0,
+    "board": "6c5a30410389ff37"
+  },
+  "expected_result": "模型须输出合法 JSON、在已验候选策略中选择、引用一致数值、不臆造电流、未达标时明确需改版",
+  "run_command": "python -m panelguard.ai_advisor <run.json> --model qwen3:8b",
+  "eval_count": 71,
+  "eval_duration_s": 1.34
+}

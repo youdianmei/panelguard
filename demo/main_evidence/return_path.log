@@ -1,0 +1,236 @@
+{
+  "board": "6c5a30410389ff37",
+  "analysis": {
+    "reference_layers": [
+      1,
+      2
+    ],
+    "pour_distribution": {
+      "GND@L1": 3,
+      "GND@L2": 1
+    },
+    "gnd_via_count": 58,
+    "layer_change_via_count": 14,
+    "radius_mil": 25.0,
+    "covered_count": 0,
+    "missing_count": 14,
+    "covered": [],
+    "missing": [
+      {
+        "id": "3fba3ad5cb6679bb",
+        "net": "GPS_ANT",
+        "x": 2240.0,
+        "y": -680.0,
+        "nearest_gnd_via_mil": 45.28,
+        "proposed_stitching_via": {
+          "x": 2290.0,
+          "y": -630.0,
+          "near_net": "GPS_ANT",
+          "near_via": "3fba3ad5cb6679bb",
+          "distance_mil": 70.71
+        }
+      },
+      {
+        "id": "8c5925178c66fcc6",
+        "net": "3.3V_AON",
+        "x": 3282.714,
+        "y": -181.641,
+        "nearest_gnd_via_mil": 127.57,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "da1ff27c29f79c25",
+        "net": "3.3V_AON",
+        "x": 2405.0,
+        "y": -225.0,
+        "nearest_gnd_via_mil": 75.17,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "7687be21a49c4037",
+        "net": "ACC_INT2",
+        "x": 2250.0,
+        "y": -325.0,
+        "nearest_gnd_via_mil": 152.07,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "af4df30f531dbe1a",
+        "net": "ACC_INT1",
+        "x": 2250.0,
+        "y": -355.8019,
+        "nearest_gnd_via_mil": 160.04,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "1233866c67963a24",
+        "net": "ACC_SCL",
+        "x": 2270.0,
+        "y": -395.0,
+        "nearest_gnd_via_mil": 125.9,
+        "proposed_stitching_via": {
+          "x": 2270.0,
+          "y": -445.0,
+          "near_net": "ACC_SCL",
+          "near_via": "1233866c67963a24",
+          "distance_mil": 50.0
+        }
+      },
+      {
+        "id": "079f8ff5d5b8a4fd",
+        "net": "ACC_SDA",
+        "x": 2397.5118,
+        "y": -385.89,
+        "nearest_gnd_via_mil": 85.93,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "57fe714cbf3f9595",
+        "net": "ACC_SCL",
+        "x": 2405.0,
+        "y": -350.0,
+        "nearest_gnd_via_mil": 50.25,
+        "proposed_stitching_via": null
+      },
+      {
+        "id": "e8049a28f9044a8f",
+        "net": "ACC_INT2",
+        "x": 2600.0,
+        "y": -370.0,
+        "nearest_gnd_via_mil": 80.0,
+        "proposed_stitching_via": {
+          "x": 2637.5,
+          "y": -407.5,
+          "near_net": "ACC_INT2",
+          "near_via": "e8049a28f9044a8f",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "cc645a7e2d538b8b",
+        "net": "ACC_INT1",
+        "x": 2600.0,
+        "y": -330.0,
+        "nearest_gnd_via_mil": 40.0,
+        "proposed_stitching_via": {
+          "x": 2662.5,
+          "y": -392.5,
+          "near_net": "ACC_INT1",
+          "near_via": "cc645a7e2d538b8b",
+          "distance_mil": 88.39
+        }
+      },
+      {
+        "id": "66455462a8098b75",
+        "net": "GPS_EN",
+        "x": 2642.5433,
+        "y": -809.9979,
+        "nearest_gnd_via_mil": 144.93,
+        "proposed_stitching_via": {
+          "x": 2605.0433,
+          "y": -772.4979,
+          "near_net": "GPS_EN",
+          "near_via": "66455462a8098b75",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "5a6dc5770f813518",
+        "net": "USER_BTN",
+        "x": 3241.1118,
+        "y": -666.3783,
+        "nearest_gnd_via_mil": 107.55,
+        "proposed_stitching_via": {
+          "x": 3278.6118,
+          "y": -628.8783,
+          "near_net": "USER_BTN",
+          "near_via": "5a6dc5770f813518",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "bd284ebf78e07229",
+        "net": "RST",
+        "x": 3470.0,
+        "y": -75.0,
+        "nearest_gnd_via_mil": 172.94,
+        "proposed_stitching_via": {
+          "x": 3507.5,
+          "y": -37.5,
+          "near_net": "RST",
+          "near_via": "bd284ebf78e07229",
+          "distance_mil": 53.03
+        }
+      },
+      {
+        "id": "0e8a08acfc7d8b6e",
+        "net": "GPS_RST",
+        "x": 2443.5138,
+        "y": -752.7881,
+        "nearest_gnd_via_mil": 80.45,
+        "proposed_stitching_via": {
+          "x": 2493.5138,
+          "y": -802.7881,
+          "near_net": "GPS_RST",
+          "near_via": "0e8a08acfc7d8b6e",
+          "distance_mil": 70.71
+        }
+      }
+    ],
+    "assumptions": [
+      "以 POUR 元信息中的 GND 铺铜层作为参考平面（L1、L2）",
+      "以非 GND 换层过孔 25 mil 内是否存在 GND 缝合过孔作为回流连续性判据",
+      "缝合过孔坐标按同层异网走线/过孔几何避障给出，最终仍须经重建铺铜 + 原生 DRC 复验",
+      "本分析不判定参考平面被走线割裂，也不做阻抗或 EMI 场仿真"
+    ]
+  },
+  "stitch_writeback": {
+    "added_vias": [
+      {
+        "id": "pgst000000000001",
+        "x": 2290.0,
+        "y": -630.0,
+        "near_net": "GPS_ANT"
+      },
+      {
+        "id": "pgst000000000002",
+        "x": 2270.0,
+        "y": -445.0,
+        "near_net": "ACC_SCL"
+      },
+      {
+        "id": "pgst000000000003",
+        "x": 2637.5,
+        "y": -407.5,
+        "near_net": "ACC_INT2"
+      },
+      {
+        "id": "pgst000000000004",
+        "x": 2662.5,
+        "y": -392.5,
+        "near_net": "ACC_INT1"
+      },
+      {
+        "id": "pgst000000000005",
+        "x": 2605.0433,
+        "y": -772.4979,
+        "near_net": "GPS_EN"
+      }
+    ],
+    "output_file": "solver_out\\回流缝合副本.epcb2",
+    "format_validation": {
+      "error": 9,
+      "warning": 1,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 9,
+        "REF_DANGLING": 1,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "drc_state": "passed",
+    "drc_count": 0,
+    "drc_passed": true,
+    "error": null
+  }
+}

@@ -142,4 +142,5 @@ python benchmarks/model_compatibility.py  # 模型兼容性实测
 - 话题：`#嘉立创EDA AI生态热身赛`
 - 接入模型厂商（已实测）：阿里巴巴 · 通义千问 `qwen3:8b`、Meta `llama3.1:8b`（本地 Ollama，各 2/2 样例通过）
 - 开源协议：Apache-2.0
+- 主线演示视频：`demo/panelguard_main_demo.mp4`（112 秒图形动画版，分镜见 `demo/DEMO.md`，录制脚本 `demo/record_visual_demo.py`）
 - 立项与提交文案见 `demo/SUBMISSION.md`，验收表见 `ACCEPTANCE.md`
