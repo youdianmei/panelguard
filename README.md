@@ -1,4 +1,4 @@
-# PanelGuard · 板级电流场求解与 DRC 约束改版闭环
+# PanelGuard · 板级电流场与 DRC 改版闭环
 
 #嘉立创EDA AI生态热身赛
 
