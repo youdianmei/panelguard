@@ -6,3 +6,6 @@ debug.log
 benchmarks/data/
 demo/_check*.png
 demo/_final*.png
+demo/_v3_*.png
+*.egg-info/
+*.miora
