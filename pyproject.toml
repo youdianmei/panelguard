@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "panelguard"
+version = "0.2.0"
+description = "多板制造一致性引擎 — 面向嘉立创 EDA .eprj3 工程的可插拔质检与修复底座"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "Apache-2.0"}
+authors = [{name = "PanelGuard"}]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["panelguard*"]
