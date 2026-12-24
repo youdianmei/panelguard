@@ -62,17 +62,22 @@ class TestUsability(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             rc, _, _ = _run([_gps(), "-o", td])
             self.assertEqual(rc, 0)
-            for name in ("bom_replication.csv", "net_issues.csv", "sch_pcb_diff.csv"):
+            for name in ("bom_replication.csv", "lcsc_order_list.csv", "author_bom_diff.csv",
+                         "net_issues.csv", "sch_pcb_diff.csv"):
                 with open(os.path.join(td, name), "rb") as f:
                     self.assertEqual(f.read(3), b"\xef\xbb\xbf", name)
 
-    def test_5_author_bom_crosscheck_exact_match(self):
-        """作者 BOM 核对按位号精确匹配，不被 C1∈C15134 之类子串虚高。"""
+    def test_5_author_bom_crosscheck_matches_its_board(self):
+        """作者 BOM 按位号精确匹配并按板识别：13/13 对应 v1 prototype，不与 v2.1 混算。"""
         results = default_engine().run(load_project(_gps()))
         cross = results["bom_readiness"].metrics["author_bom_crosscheck"]
+        self.assertEqual(cross["board"], "PCB_meshtastic nrf52840 prototype")
         self.assertEqual(cross["matched_in_author_bom"], 13)
-        self.assertEqual(cross["board_designators"], 44)
-        self.assertAlmostEqual(cross["match_rate"], 0.2955, places=4)
+        self.assertEqual(cross["board_designators"], 13)
+        self.assertAlmostEqual(cross["match_rate"], 1.0, places=4)
+        # PCB1 有 4 个位号与作者 BOM 同名（C2/R5/R6/U4），但器件完全不同，
+        # 因此按命中率 13/13 可唯一确定作者 BOM 属于 prototype 板
+        self.assertEqual(cross["per_board"]["PCB1"]["matched_in_author_bom"], 4)
 
     def test_6_report_is_human_readable_and_transparent(self):
         """中文报告含评分构成表与异常明细，不再 dump 原始 dict。"""
@@ -123,6 +128,18 @@ class TestUsability(unittest.TestCase):
         with open(os.path.join(ROOT, "pyproject.toml"), encoding="utf-8") as f:
             pyproject = f.read()
         self.assertIn("panelguard = \"panelguard.cli:main\"", pyproject)
+
+    def test_9_out_path_is_file_friendly_error(self):
+        """-o 指向已存在文件时给出中文错误，不抛 Traceback。"""
+        with tempfile.TemporaryDirectory() as td:
+            target = os.path.join(td, "out.txt")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write("占用")
+            rc, _, err = _run([_gps(), "-o", target])
+            self.assertEqual(rc, 2)
+            self.assertIn("不是目录", err)
+            self.assertNotIn("Traceback", err)
+            self.assertEqual(open(target, encoding="utf-8").read(), "占用")
 
 
 if __name__ == "__main__":

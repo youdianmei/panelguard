@@ -12,6 +12,8 @@ from .engine import CheckResult
 # 本工具生成的全部产物名；重跑时只清理这些文件，避免与上次结果混杂，也不碰用户其它文件
 KNOWN_ARTIFACTS = {
     "bom_replication.csv",
+    "lcsc_order_list.csv",
+    "author_bom_diff.csv",
     "sch_pcb_diff.csv",
     "net_issues.csv",
     "fabrication_profile.json",

@@ -52,7 +52,8 @@ def _brief_metrics(name: str, m: Dict) -> str:
              f" | 需自行选型 {m.get('unidentified', 0)}")
         cross = m.get("author_bom_crosscheck") or {}
         if cross:
-            s += (f" | 作者BOM {cross.get('matched_in_author_bom', 0)}/{cross.get('board_designators', 0)}"
+            s += (f" | 作者BOM对应「{cross.get('board', '')}」"
+                  f"{cross.get('matched_in_author_bom', 0)}/{cross.get('board_designators', 0)}"
                   f" ({cross.get('match_rate', 0) * 100:.1f}%)")
         return s
     if name == "sch_pcb_consistency":
@@ -108,6 +109,9 @@ def main(argv=None) -> int:
         return 0
     if not args.project:
         ap.error("请提供 .eprj3 工程索引文件或工程目录，或使用 --doctor / --list")
+    if os.path.exists(args.out) and not os.path.isdir(args.out):
+        print(f"[错误] 输出路径已存在且不是目录：{args.out}", file=sys.stderr)
+        return 2
 
     try:
         proj = load_project(args.project)

@@ -34,6 +34,14 @@ def _board_label(proj: Project, doc_uuid: str) -> str:
     return doc_uuid
 
 
+NULL_TOKENS = {"", "—", "-", "--", "n/a", "none", "null", "tbd", "?"}
+
+
+def _clean(v) -> str:
+    s = str(v or "").strip()
+    return "" if s.lower() in NULL_TOKENS else s
+
+
 def _parts_by_board(proj: Project) -> Dict[str, List[Component]]:
     out: Dict[str, List[Component]] = defaultdict(list)
     for c in proj.pcb_components:
@@ -41,9 +49,195 @@ def _parts_by_board(proj: Project) -> Dict[str, List[Component]]:
     return dict(out)
 
 
+def _parts_by_board_title(proj: Project) -> Dict[str, List[Component]]:
+    out: Dict[str, List[Component]] = defaultdict(list)
+    for c in proj.pcb_components:
+        out[_board_label(proj, c.board_id)].append(c)
+    return dict(out)
+
+
+BOM_HEADER = ["板", "位号", "值", "厂商型号", "立创编号", "封装", "焊盘数", "采购状态",
+              "作者BOM描述", "作者型号", "作者LCSC", "作者备注"]
+
+
+def _find_author_bom(project: Project) -> str:
+    base = project.source_path
+    if not base:
+        return ""
+    root = os.path.dirname(base) if os.path.isfile(base) else base
+    for d in (root, os.path.dirname(root), os.path.dirname(os.path.dirname(root))):
+        p = os.path.join(d, "BOM.csv")
+        if os.path.isfile(p):
+            return p
+    return ""
+
+
+def _load_author_bom(project: Project) -> Dict[str, Dict[str, str]]:
+    """读取作者附带 BOM.csv，按位号返回完整字段（含描述/型号/LCSC/备注）。"""
+    path = _find_author_bom(project)
+    if not path:
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8-sig", errors="ignore", newline="") as f:
+            rows = list(csv.reader(f))
+    except OSError:
+        return {}
+    if not rows:
+        return {}
+    header = [c.strip().lower() for c in rows[0]]
+    def col(*names):
+        for n in names:
+            for i, h in enumerate(header):
+                if h == n:
+                    return i
+        return -1
+    ref = col("reference", "designator", "ref", "位号")
+    if ref < 0:
+        ref = 0
+    fields = {
+        "qty": col("qty", "quantity", "数量"),
+        "description": col("description", "描述", "说明"),
+        "model": col("part / model", "part/model", "model", "part", "型号"),
+        "footprint": col("footprint", "封装"),
+        "lcsc": col("lcsc", "立创编号", "c number"),
+        "notes": col("notes", "note", "备注"),
+    }
+    out: Dict[str, Dict[str, str]] = {}
+    for row in rows[1:]:
+        if len(row) <= ref:
+            continue
+        cell = row[ref].strip()
+        if cell.lower() in ("reference", "designator", "位号"):
+            continue
+        for token in re.split(r"[,;/|\s]+", cell):
+            token = token.strip()
+            if not token:
+                continue
+            out[token] = {k: _clean(row[idx]) if 0 <= idx < len(row) else ""
+                          for k, idx in fields.items()}
+    return out
+
+
+def _author_bom_board_stats(project: Project, author: Dict[str, Dict[str, str]]) -> Dict:
+    """按板核对作者 BOM：识别它实际对应哪一块板（避免拿 v1 BOM 去核对 v2.1）。"""
+    per_board = {}
+    for title, comps in _parts_by_board_title(project).items():
+        des = {c.designator for c in comps}
+        hit = sorted(des & set(author))
+        per_board[title] = {
+            "board_designators": len(des),
+            "matched_in_author_bom": len(hit),
+            "match_rate": round(len(hit) / len(des), 4) if des else 0.0,
+            "missing_in_author_bom": sorted(des - set(author)),
+        }
+    if not per_board:
+        return {}
+    best = max(per_board, key=lambda b: (per_board[b]["match_rate"], per_board[b]["matched_in_author_bom"]))
+    # 命中率过低时不臆测作者 BOM 归属，避免把无关 BOM 混进采购表
+    confident = per_board[best]["match_rate"] >= 0.4
+    return {
+        "file": os.path.basename(_find_author_bom(project)),
+        "board": best if confident else "",
+        "matched_in_author_bom": per_board[best]["matched_in_author_bom"] if confident else 0,
+        "board_designators": per_board[best]["board_designators"],
+        "match_rate": per_board[best]["match_rate"] if confident else 0.0,
+        "best_board": best,
+        "best_match_rate": per_board[best]["match_rate"],
+        "ambiguous": not confident,
+        "per_board": per_board,
+        "author_only_designators": sorted(set(author) - {c.designator for c in project.pcb_components}),
+        "method": "按 CSV 位号列精确匹配并按板分别核对（命中率低于 40% 不认定归属）",
+    }
+
+
+def _multi_board_issues(project: Project, issues: List[Issue]) -> None:
+    """多板工程的防混料告警：同名位号在不同板可能是完全不同的器件。"""
+    boards = _parts_by_board_title(project)
+    if len(boards) <= 1:
+        return
+    by_des: Dict[str, List[Component]] = defaultdict(list)
+    for c in project.pcb_components:
+        by_des[c.designator].append(c)
+    shared = []
+    for des, cs in sorted(by_des.items()):
+        titles = {_board_label(project, c.board_id) for c in cs}
+        if len(titles) > 1:
+            sigs = {(c.value, c.footprint, c.supplier_part, len(c.pads)) for c in cs}
+            if len(sigs) > 1:
+                detail = "; ".join(
+                    f"{_board_label(project, c.board_id)}: {c.value or '无值'}/{c.footprint or '无封装'}/{len(c.pads)}脚"
+                    for c in cs)
+                shared.append(f"{des}（{detail}）")
+    issues.append(Issue(
+        "warning", "MULTI_BOARD_DESIGN",
+        f"工程含 {len(boards)} 块 PCB，请按板分别配料，切勿把两版 BOM 混在一起下单",
+        {"boards": sorted(boards)}))
+    if shared:
+        issues.append(Issue(
+            "warning", "CROSS_BOARD_SAME_DESIGNATOR",
+            f"{len(shared)} 个同名位号在不同板对应不同器件，例如：{shared[0]}；全部见 bom_replication.csv",
+            {"examples": shared[:10], "count": len(shared)}))
+        for c in project.pcb_components:
+            if c.designator in {s.split("（", 1)[0] for s in shared} and \
+                    re.match(r"^[CRL]\d", c.designator) and len(c.pads) > 2:
+                issues.append(Issue(
+                    "warning", "REFDES_FOOTPRINT_SUSPECT",
+                    f"{_board_label(project, c.board_id)} 的 {c.designator} 是 {len(c.pads)} 焊盘封装"
+                    f"（{c.footprint or '未知'}），与两脚被动器件位号不符，通常为模块占位，请按作者 BOM 核对",
+                    {"board": _board_label(project, c.board_id), "designator": c.designator,
+                     "footprint": c.footprint, "pads": len(c.pads)}))
+                break
+
+
+def _order_list(project: Project, comps: List[Component], author: Dict[str, Dict[str, str]],
+                matched_board: str) -> str:
+    """按板 + 立创编号合并数量的采购清单，直接可用于下单。"""
+    groups: Dict[Tuple[str, str], Dict] = {}
+    for c in comps:
+        b = _board_label(project, c.board_id)
+        a = author.get(c.designator, {}) if b == matched_board else {}
+        cno = c.supplier_part or a.get("lcsc", "")
+        if not cno:
+            continue
+        key = (b, cno)
+        g = groups.setdefault(key, {"qty": 0, "refs": [], "values": set(), "fps": set(), "src": set()})
+        g["qty"] += 1
+        g["refs"].append(c.designator)
+        if c.value or a.get("description"):
+            g["values"].add(c.value or a["description"])
+        if c.footprint:
+            g["fps"].add(c.footprint)
+        g["src"].add("工程属性" if c.supplier_part else "作者BOM")
+    rows = []
+    for (b, cno), g in sorted(groups.items()):
+        rows.append([b, cno, g["qty"], ", ".join(sorted(g["refs"], key=lambda x: (x[0], int(re.search(r"\d+", x).group()) if re.search(r"\d+", x) else 0))),
+                     " / ".join(sorted(g["values"])), " / ".join(sorted(g["fps"])), " + ".join(sorted(g["src"]))])
+    return _csv_text(["板", "立创编号", "数量", "位号", "值/描述", "封装", "来源"], rows)
+
+
+def _author_bom_diff(project: Project, comps: List[Component], author: Dict[str, Dict[str, str]]) -> str:
+    """作者 BOM 与工程的逐位号差异清单，帮助复刻者判断该补哪些、信哪份。"""
+    by_des = {c.designator: c for c in comps}
+    boards = {c.designator: _board_label(project, c.board_id) for c in comps}
+    rows = []
+    for des in sorted(set(author) | set(by_des)):
+        c = by_des.get(des)
+        a = author.get(des, {})
+        if c and a:
+            state = "两边都有"
+        elif a:
+            state = "仅作者BOM有"
+        else:
+            state = "仅工程有"
+        rows.append([boards.get(des, ""), des, state,
+                     c.value if c else "", c.supplier_part if c else "",
+                     a.get("description", ""), a.get("model", ""), a.get("lcsc", ""), a.get("notes", "")])
+    return _csv_text(["板", "位号", "状态", "工程值", "工程C号", "作者描述", "作者型号", "作者LCSC", "作者备注"], rows)
+
+
 class BomReadinessCheck(BaseCheck):
     name = "bom_readiness"
-    description = "BOM 可采购性：立创编号/型号覆盖率、需自行选型器件清单"
+    description = "BOM 可采购性：分板采购清单、立创编号覆盖率、作者 BOM 补料与差异"
 
     def run(self, project: Project, **kwargs) -> CheckResult:
         comps = project.pcb_components
@@ -52,34 +246,48 @@ class BomReadinessCheck(BaseCheck):
             issues.append(Issue("error", "NO_PCB", "工程尚无 PCB，不能进入备料与打样阶段"))
             return CheckResult(self.name, False, issues,
                                {"components": 0, "lcsc_coverage": 0.0, "mpn_coverage": 0.0},
-                               {"bom_replication.csv": _csv_text(
-                                   ["板", "位号", "值", "厂商型号", "立创编号", "封装", "焊盘数", "采购状态"], [])})
+                               {"bom_replication.csv": _csv_text(BOM_HEADER, [])})
+
+        author = _load_author_bom(project)
+        cross = _author_bom_board_stats(project, author) if author else {}
+        matched_board = cross.get("board", "")
+        _multi_board_issues(project, issues)
 
         with_lcsc = [c for c in comps if c.supplier_part]
         with_mpn = [c for c in comps if c.manufacturer_part and not c.supplier_part]
         unknown = [c for c in comps if not c.supplier_part and not c.manufacturer_part]
 
         rows = []
-        for c in sorted(comps, key=lambda x: (x.board_id, x.designator)):
+        for c in sorted(comps, key=lambda x: (_board_label(project, x.board_id), x.designator)):
+            b = _board_label(project, c.board_id)
+            a = author.get(c.designator, {}) if b == matched_board else {}
             if c.supplier_part:
                 status = "可直接下单(C号)"
-            elif c.manufacturer_part:
+            elif a.get("lcsc"):
+                status = "可按作者BOM下单(C号)"
+            elif c.manufacturer_part or a.get("model"):
                 status = "可按型号检索"
-            elif c.value:
+            elif c.value or a.get("description"):
                 status = "需按参数选型"
             else:
                 status = "信息不足(需查原理图)"
-            rows.append([_board_label(project, c.board_id), c.designator, c.value,
-                         c.manufacturer_part, c.supplier_part, c.footprint, len(c.pads), status])
+            rows.append([b, c.designator, c.value, c.manufacturer_part, c.supplier_part,
+                         c.footprint, len(c.pads), status,
+                         a.get("description", ""), a.get("model", ""), a.get("lcsc", ""), a.get("notes", "")])
 
         n = len(comps)
         cov_lcsc = round(len(with_lcsc) / n, 4) if n else 0.0
         cov_mpn = round((len(with_lcsc) + len(with_mpn)) / n, 4) if n else 0.0
+        with_author_cno = sum(1 for c in comps
+                              if c.supplier_part or
+                              (_board_label(project, c.board_id) == matched_board and
+                               author.get(c.designator, {}).get("lcsc")))
+        cov_with_author = round(with_author_cno / n, 4) if n else 0.0
 
         if unknown:
             issues.append(Issue(
                 "warning", "UNIDENTIFIED_PARTS",
-                f"{len(unknown)} 个器件既无立创编号也无厂商型号，复刻时需逐个查原理图选型",
+                f"{len(unknown)} 个器件既无立创编号也无厂商型号，复刻时需逐个查原理图/作者 BOM 选型",
                 {"designators": [c.designator for c in unknown[:30]], "count": len(unknown)}))
         if with_lcsc and len(with_lcsc) < n:
             issues.append(Issue(
@@ -91,68 +299,40 @@ class BomReadinessCheck(BaseCheck):
                 "error", "NO_LCSC_PART",
                 f"全部 {n} 个器件均无立创编号，无法一键 SMT 备料",
                 {"total": n}))
+        if cross:
+            if matched_board:
+                issues.append(Issue(
+                    "info", "AUTHOR_BOM_BOARD",
+                    f"作者 BOM 对应板「{matched_board}」：{cross['matched_in_author_bom']}/{cross['board_designators']} "
+                    f"位号一致（{cross['match_rate'] * 100:.1f}%）；其余板需独立配料",
+                    {"board": matched_board, "per_board": cross["per_board"]}))
+            else:
+                issues.append(Issue(
+                    "warning", "AUTHOR_BOM_BOARD_UNCLEAR",
+                    f"作者 BOM `{cross['file']}` 与任一板位号命中率均低于 40%"
+                    f"（最高「{cross['best_board']}」{cross['best_match_rate'] * 100:.1f}%），"
+                    "未自动并入采购表，请人工核对 author_bom_diff.csv",
+                    {"per_board": cross["per_board"]}))
 
-        # 交叉核对工程附近作者附带的 BOM.csv（若存在）
-        cross = _cross_check_author_bom(project, comps)
         metrics = {
             "components": n,
             "with_lcsc": len(with_lcsc),
+            "with_lcsc_with_author_bom": with_author_cno,
+            "lcsc_coverage_with_author_bom": cov_with_author,
             "with_mpn_only": len(with_mpn),
             "unidentified": len(unknown),
             "lcsc_coverage": cov_lcsc,
             "identifiable_coverage": cov_mpn,
             "author_bom_crosscheck": cross,
         }
+        artifacts = {
+            "bom_replication.csv": _csv_text(BOM_HEADER, rows),
+            "lcsc_order_list.csv": _order_list(project, comps, author, matched_board),
+        }
+        if author:
+            artifacts["author_bom_diff.csv"] = _author_bom_diff(project, comps, author)
         return CheckResult(self.name, not any(i.severity == "error" for i in issues),
-                           issues, metrics,
-                           {"bom_replication.csv": _csv_text(
-                               ["板", "位号", "值", "厂商型号", "立创编号", "封装", "焊盘数", "采购状态"], rows)})
-
-
-def _cross_check_author_bom(project: Project, comps: List[Component]) -> Dict:
-    """若工程目录或其上级有作者附带的 BOM.csv，统计可核对的位号比例。"""
-    base = project.source_path
-    if not base:
-        return {}
-    root = os.path.dirname(base) if os.path.isfile(base) else base
-    candidates = []
-    for d in (root, os.path.dirname(root), os.path.dirname(os.path.dirname(root))):
-        p = os.path.join(d, "BOM.csv")
-        if os.path.isfile(p):
-            candidates.append(p)
-    if not candidates:
-        return {}
-    path = candidates[0]
-    try:
-        with open(path, "r", encoding="utf-8-sig", errors="ignore", newline="") as f:
-            rows = list(csv.reader(f))
-    except OSError:
-        return {}
-    if not rows:
-        return {}
-    # 定位位号列（通常是第一列 Reference / Designator / 位号）
-    header = [c.strip().lower() for c in rows[0]]
-    ref_idx = 0
-    for i, h in enumerate(header):
-        if h in ("reference", "designator", "ref", "位号"):
-            ref_idx = i
-            break
-    author_des = set()
-    for row in rows[1:]:
-        if len(row) <= ref_idx:
-            continue
-        cell = row[ref_idx].strip()
-        if cell.lower() in ("reference", "designator", "位号"):
-            continue
-        for token in re.split(r"[,;/|\s]+", cell):
-            if token:
-                author_des.add(token)
-    board_des = {c.designator for c in comps}
-    found = board_des & author_des
-    return {"file": os.path.basename(path), "board_designators": len(board_des),
-            "matched_in_author_bom": len(found),
-            "match_rate": round(len(found) / len(board_des), 4) if board_des else 0.0,
-            "method": "按 CSV 位号列精确匹配（避免 C1 误命中 C10/C15134）"}
+                           issues, metrics, artifacts)
 
 
 class SchPcbConsistencyCheck(BaseCheck):
@@ -298,18 +478,25 @@ class FabricationProfileCheck(BaseCheck):
                            for p in by_type["LAYER_PHYS"] if p.attrs.get("material")},
                           key=lambda x: str(x[0]))
             profiles[_board_label(project, doc.uuid)] = {
-                "units": {"length": "mil", "permittivity": "relative (Er)"},
+                "units": {"length": "mil", "length_alt": "mm", "permittivity": "relative (Er)"},
                 "layers": copper_layers,
                 "layer_count": len(copper_layers),
                 "components": len([c for c in project.pcb_components if c.board_id == doc.uuid]),
                 "tracks": len(by_type["LINE"]),
                 "vias": len(by_type["VIA"]),
                 "min_track_width_mil": min(line_widths) if line_widths else None,
+                "min_track_width_mm": round(min(line_widths) * 0.0254, 4) if line_widths else None,
                 "max_track_width_mil": max(line_widths) if line_widths else None,
+                "max_track_width_mm": round(max(line_widths) * 0.0254, 4) if line_widths else None,
                 "min_via_diameter_mil": min(via_diams) if via_diams else None,
+                "min_via_diameter_mm": round(min(via_diams) * 0.0254, 4) if via_diams else None,
                 "min_via_hole_mil": min(via_holes) if via_holes else None,
+                "min_via_hole_mm": round(min(via_holes) * 0.0254, 4) if via_holes else None,
                 "pour_nets": pour_nets,
-                "stackup": [{"material": str(x[0]), "thickness_mil": x[1], "permittivity": x[2]}
+                "stackup": [{"material": str(x[0]), "thickness_mil": x[1],
+                             "thickness_mm": round(float(x[1]) * 0.0254, 4)
+                             if isinstance(x[1], (int, float)) else None,
+                             "permittivity": x[2]}
                             for x in phys],
             }
             if not copper_layers:
@@ -332,6 +519,12 @@ class ReplicationReportCheck(BaseCheck):
     def run(self, project: Project, results: Dict[str, CheckResult] = None, **kwargs) -> CheckResult:
         results = results or {}
         score, breakdown = _score_breakdown(results)
+        blocking = sum(1 for r in results.values() for i in r.issues if i.severity == "error")
+        # 只要存在阻断级错误，就绝不能给出「可直接复刻下单」的结论
+        if blocking and score >= 60:
+            score = 59
+            breakdown.append(("存在阻断级错误，总分封顶", 0, 0,
+                              f"{blocking} 项阻断错误未解决，需人工处理后重新体检"))
         level = "可直接复刻下单" if score >= 85 else ("需补料/核对后下单" if score >= 60 else "需人工处理后再下单")
 
         issues: List[Issue] = []
@@ -399,6 +592,8 @@ METRIC_LABELS = {
     "abnormal_net_names": "异常网络名数", "unconnected_pads": "未分配网络焊盘",
     "unconnected_rate": "未分配网络比例", "boards": "板数", "total_tracks": "走线总数",
     "total_vias": "过孔总数", "author_bom_crosscheck": "作者 BOM 核对",
+    "with_lcsc_with_author_bom": "含作者BOM可用C号器件数",
+    "lcsc_coverage_with_author_bom": "含作者BOM的C号覆盖率",
 }
 
 
@@ -406,8 +601,19 @@ def _fmt_metric(k: str, v) -> str:
     if isinstance(v, float) and 0.0 <= v <= 1.0 and ("rate" in k or "coverage" in k):
         return f"{v * 100:.1f}%"
     if isinstance(v, dict) and "match_rate" in v:
-        part = f"{v['matched_in_author_bom']}/{v['board_designators']} 位号一致（{v['match_rate'] * 100:.1f}%）"
-        return part + (f"，来源 `{v['file']}`" if v.get("file") else "")
+        if v.get("ambiguous"):
+            part = (f"未能确认归属（最高「{v.get('best_board', '')}」"
+                    f"{v.get('best_match_rate', 0) * 100:.1f}%，未自动并入采购表）")
+        else:
+            part = f"对应板「{v.get('board', '未知')}」{v['matched_in_author_bom']}/{v['board_designators']} " \
+                   f"位号一致（{v['match_rate'] * 100:.1f}%）"
+        if v.get("file"):
+            part += f"，来源 `{v['file']}`"
+        if v.get("per_board") and len(v["per_board"]) > 1:
+            part += "；各板：" + "、".join(
+                f"{b} {x['matched_in_author_bom']}/{x['board_designators']}"
+                for b, x in v["per_board"].items())
+        return part
     if isinstance(v, list):
         return ", ".join(str(x) for x in v)
     return str(v)
@@ -435,7 +641,14 @@ def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResul
     ]
     for row in metrics.get("score_breakdown", []):
         lines.append(f"| {row['item']} | {row['max']} | {row['got']} | {row['reason']} |")
-    lines += ["", "> 85 分及以上为「可直接复刻下单」，60–84 为「需补料/核对后下单」，低于 60 为「需人工处理后再下单」。", ""]
+    lines += ["", "> 85 分及以上为「可直接复刻下单」，60–84 为「需补料/核对后下单」，低于 60 为「需人工处理后再下单」；"
+                  "存在阻断级错误时最高封顶 59 分，不会给出「可直接复刻下单」。", ""]
+
+    board_titles = sorted({_board_label(proj, c.board_id) for c in proj.pcb_components})
+    if len(board_titles) > 1:
+        lines += ["## 多板工程 · 防混料提醒", "",
+                  f"本工程包含 {len(board_titles)} 块 PCB：" + "、".join(f"「{b}」" for b in board_titles) + "。",
+                  "同名位号在不同板上可能是完全不同的器件，属性已按板隔离，请按板分别采购与焊接，切勿混用两版 BOM。", ""]
 
     lines += ["## 逐项体检", ""]
     for name, r in results.items():
@@ -443,7 +656,7 @@ def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResul
             continue
         lines.append(f"### {CHECK_TITLES.get(name, name)} — {'通过' if r.passed else '需处理'}")
         if name == "fabrication_profile":
-            lines.append("- 详细板级数据（层数、最小线宽/过孔、铺铜、叠层，单位 mil）见 `fabrication_profile.json`")
+            lines.append("- 详细板级数据（层数、最小线宽/过孔、铺铜、叠层，单位 mil 与 mm）见 `fabrication_profile.json`")
         for k, v in r.metrics.items():
             if k == "author_bom_crosscheck" and not v:
                 continue
@@ -469,15 +682,21 @@ def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResul
     steps = []
     if bom:
         m = bom.metrics
-        steps.append(f"打开 `bom_replication.csv`：{m.get('with_lcsc', 0)} 个器件有立创 C 号可直接下单；"
-                     f"{m.get('with_mpn_only', 0)} 个可按厂商型号检索；{m.get('unidentified', 0)} 个需查原理图选型。")
+        cross = m.get("author_bom_crosscheck") or {}
+        steps.append(f"打开 `bom_replication.csv`：{m.get('with_lcsc', 0)} 个器件有立创 C 号；"
+                     f"{m.get('with_mpn_only', 0)} 个可按厂商型号检索；{m.get('unidentified', 0)} 个需查选型。")
+        steps.append("直接拿 `lcsc_order_list.csv` 按板下单：已按「板 + 立创编号」合并数量并列出对应位号。")
+        if cross:
+            owner = f"对应「{cross['board']}」" if cross.get("board") else "未能确认对应板"
+            steps.append(f"对照 `author_bom_diff.csv` 查看作者 BOM 差异：作者 BOM {owner}，"
+                         f"含描述、型号、选型备注（如必须款/不可替换件），可用来补齐工程内缺失的选型信息。")
     if diff_art.strip().count("\n") > 1:
         steps.append("对照 `sch_pcb_diff.csv` 确认位号差异是否属于作者改版遗留。")
     if net_art.strip().count("\n") > 1:
         steps.append("对照 `net_issues.csv` 确认单脚/异常网络是预留还是漏连。")
-    steps.append("对照 `fabrication_profile.json` 核对层数、最小线宽/过孔与叠层参数（单位 mil）。")
+    steps.append("对照 `fabrication_profile.json` 核对层数、最小线宽/过孔与叠层参数（单位 mil 与 mm）。")
     steps.append("本工具只做静态工程体检，不替代嘉立创 EDA 的 DRC/ERC 与工厂审核；"
-                 "C 号表示工程内已记录立创编号，实际供货以立创商城为准。")
+                 "C 号表示工程内或作者 BOM 已记录立创编号，实际供货以立创商城为准。")
     for i, s in enumerate(steps, 1):
         lines.append(f"{i}. {s}")
     lines.append("")

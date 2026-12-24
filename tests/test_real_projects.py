@@ -46,12 +46,13 @@ class TestRealOpenSourceProjects(unittest.TestCase):
         codes = [i.code for i in self.gps_res["sch_pcb_consistency"].issues]
         self.assertNotIn("DUPLICATE_REFDES_ON_BOARD", codes)
 
-    def test_3_sch_attr_merge_real_lcsc_coverage(self):
-        """合并原理图属性后真实 LCSC 覆盖 37/48 (0.7708)，与作者 README 一致。"""
+    def test_3_sch_attr_merge_board_isolated_lcsc_coverage(self):
+        """按板隔离合并原理图属性后真实 LCSC 覆盖 33/48 (0.6875)，不跨板串味。"""
         b = self.gps_res["bom_readiness"].metrics
-        self.assertEqual(b["with_lcsc"], 37)
-        self.assertEqual(b["unidentified"], 9)
-        self.assertAlmostEqual(b["lcsc_coverage"], 0.7708, places=4)
+        self.assertEqual(b["with_lcsc"], 33)
+        self.assertEqual(b["unidentified"], 12)
+        self.assertAlmostEqual(b["lcsc_coverage"], 0.6875, places=4)
+        self.assertEqual(b["with_lcsc_with_author_bom"], 34)
 
     def test_4_real_net_issues_match_author_readme(self):
         """单脚网络 BUSY/IRQ/RXEN 与作者 README『未使用/预留』一致，异常 $ 网络被检出。"""

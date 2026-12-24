@@ -6,8 +6,8 @@
         "checks": 5,
         "passed": 5,
         "errors": 0,
-        "warnings": 5,
-        "replication_score": 79,
+        "warnings": 8,
+        "replication_score": 76,
         "level": "需补料/核对后下单"
       },
       "checks": {
@@ -32,13 +32,13 @@
           "ok": true
         },
         "lcsc_coverage_approx": {
-          "expected": "~0.77",
-          "actual": 0.7708,
+          "expected": "~0.69",
+          "actual": 0.6875,
           "ok": true
         },
         "unidentified_parts_approx": {
-          "expected": "~9",
-          "actual": 9,
+          "expected": "~12",
+          "actual": 12,
           "ok": true
         },
         "only_pcb_designators": {
@@ -92,17 +92,70 @@
       "metrics": {
         "bom_readiness": {
           "components": 48,
-          "with_lcsc": 37,
-          "with_mpn_only": 2,
-          "unidentified": 9,
-          "lcsc_coverage": 0.7708,
-          "identifiable_coverage": 0.8125,
+          "with_lcsc": 33,
+          "with_lcsc_with_author_bom": 34,
+          "lcsc_coverage_with_author_bom": 0.7083,
+          "with_mpn_only": 3,
+          "unidentified": 12,
+          "lcsc_coverage": 0.6875,
+          "identifiable_coverage": 0.75,
           "author_bom_crosscheck": {
             "file": "BOM.csv",
-            "board_designators": 44,
+            "board": "PCB_meshtastic nrf52840 prototype",
             "matched_in_author_bom": 13,
-            "match_rate": 0.2955,
-            "method": "按 CSV 位号列精确匹配（避免 C1 误命中 C10/C15134）"
+            "board_designators": 13,
+            "match_rate": 1.0,
+            "best_board": "PCB_meshtastic nrf52840 prototype",
+            "best_match_rate": 1.0,
+            "ambiguous": false,
+            "per_board": {
+              "PCB1": {
+                "board_designators": 35,
+                "matched_in_author_bom": 4,
+                "match_rate": 0.1143,
+                "missing_in_author_bom": [
+                  "ANT1",
+                  "C1",
+                  "C10",
+                  "C11",
+                  "C12",
+                  "C13",
+                  "C3",
+                  "C4",
+                  "C5",
+                  "C6",
+                  "C7",
+                  "C8",
+                  "C9",
+                  "J1",
+                  "J2",
+                  "M1",
+                  "R1",
+                  "R10",
+                  "R11",
+                  "R12",
+                  "R14",
+                  "R2",
+                  "R3",
+                  "R8",
+                  "R9",
+                  "SW2",
+                  "SW3",
+                  "U1",
+                  "U2A",
+                  "U2B",
+                  "U3"
+                ]
+              },
+              "PCB_meshtastic nrf52840 prototype": {
+                "board_designators": 13,
+                "matched_in_author_bom": 13,
+                "match_rate": 1.0,
+                "missing_in_author_bom": []
+              }
+            },
+            "author_only_designators": [],
+            "method": "按 CSV 位号列精确匹配并按板分别核对（命中率低于 40% 不认定归属）"
           }
         },
         "sch_pcb_consistency": {
@@ -128,7 +181,7 @@
           "total_vias": 145
         },
         "replication_report": {
-          "replication_score": 79,
+          "replication_score": 76,
           "level": "需补料/核对后下单",
           "pcbs": 2,
           "sch_pages": 5,
@@ -150,14 +203,14 @@
             {
               "item": "器件可采购覆盖",
               "max": 30,
-              "got": 24,
-              "reason": "有立创 C 号或厂商型号占比 81.2%"
+              "got": 22,
+              "reason": "有立创 C 号或厂商型号占比 75.0%"
             },
             {
               "item": "既无 C 号也无型号的器件扣分",
               "max": 0,
-              "got": -9,
-              "reason": "9 个器件需人工查原理图选型，最多扣 10 分"
+              "got": -10,
+              "reason": "12 个器件需人工查原理图选型，最多扣 10 分"
             },
             {
               "item": "单脚悬空网络控制",
@@ -612,6 +665,8 @@
         "bom_readiness": {
           "components": 0,
           "with_lcsc": 0,
+          "with_lcsc_with_author_bom": 0,
+          "lcsc_coverage_with_author_bom": 0.0,
           "with_mpn_only": 0,
           "unidentified": 0,
           "lcsc_coverage": 0.0,
@@ -719,6 +774,8 @@
         "bom_readiness": {
           "components": 0,
           "with_lcsc": 0,
+          "with_lcsc_with_author_bom": 0,
+          "lcsc_coverage_with_author_bom": 0.0,
           "with_mpn_only": 0,
           "unidentified": 0,
           "lcsc_coverage": 0.0,
@@ -826,6 +883,8 @@
         "bom_readiness": {
           "components": 0,
           "with_lcsc": 0,
+          "with_lcsc_with_author_bom": 0,
+          "lcsc_coverage_with_author_bom": 0.0,
           "with_mpn_only": 0,
           "unidentified": 0,
           "lcsc_coverage": 0.0,
@@ -933,6 +992,8 @@
         "bom_readiness": {
           "components": 0,
           "with_lcsc": 0,
+          "with_lcsc_with_author_bom": 0,
+          "lcsc_coverage_with_author_bom": 0.0,
           "with_mpn_only": 0,
           "unidentified": 0,
           "lcsc_coverage": 0.0,
@@ -1003,9 +1064,9 @@
         "checks": 5,
         "passed": 4,
         "errors": 1,
-        "warnings": 1,
-        "replication_score": 60,
-        "level": "需补料/核对后下单"
+        "warnings": 2,
+        "replication_score": 59,
+        "level": "需人工处理后再下单"
       },
       "checks": {
         "pcb_docs": {
@@ -1050,6 +1111,8 @@
         "bom_readiness": {
           "components": 28,
           "with_lcsc": 0,
+          "with_lcsc_with_author_bom": 0,
+          "lcsc_coverage_with_author_bom": 0.0,
           "with_mpn_only": 0,
           "unidentified": 28,
           "lcsc_coverage": 0.0,
@@ -1079,8 +1142,8 @@
           "total_vias": 2
         },
         "replication_report": {
-          "replication_score": 60,
-          "level": "需补料/核对后下单",
+          "replication_score": 59,
+          "level": "需人工处理后再下单",
           "pcbs": 1,
           "sch_pages": 1,
           "components": 28,
@@ -1115,6 +1178,12 @@
               "max": 20,
               "got": 20,
               "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            },
+            {
+              "item": "存在阻断级错误，总分封顶",
+              "max": 0,
+              "got": 0,
+              "reason": "1 项阻断错误未解决，需人工处理后重新体检"
             }
           ]
         }
@@ -1126,9 +1195,9 @@
         "checks": 5,
         "passed": 4,
         "errors": 1,
-        "warnings": 2,
-        "replication_score": 66,
-        "level": "需补料/核对后下单"
+        "warnings": 3,
+        "replication_score": 59,
+        "level": "需人工处理后再下单"
       },
       "checks": {
         "pcb_docs": {
@@ -1168,6 +1237,8 @@
         "bom_readiness": {
           "components": 2,
           "with_lcsc": 0,
+          "with_lcsc_with_author_bom": 0,
+          "lcsc_coverage_with_author_bom": 0.0,
           "with_mpn_only": 0,
           "unidentified": 2,
           "lcsc_coverage": 0.0,
@@ -1197,8 +1268,8 @@
           "total_vias": 0
         },
         "replication_report": {
-          "replication_score": 66,
-          "level": "需补料/核对后下单",
+          "replication_score": 59,
+          "level": "需人工处理后再下单",
           "pcbs": 1,
           "sch_pages": 1,
           "components": 2,
@@ -1233,6 +1304,12 @@
               "max": 20,
               "got": 18,
               "reason": "检出 2 个单脚网络，达到 20 个时该项归零"
+            },
+            {
+              "item": "存在阻断级错误，总分封顶",
+              "max": 0,
+              "got": 0,
+              "reason": "1 项阻断错误未解决，需人工处理后重新体检"
             }
           ]
         }

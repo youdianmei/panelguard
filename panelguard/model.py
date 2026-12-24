@@ -128,6 +128,11 @@ class Project:
     schematic_titles: Dict[str, str] = field(default_factory=dict) # schematic_uuid -> 版本名
     board_titles: Dict[str, str] = field(default_factory=dict)     # board_uuid -> 板名
     sheet_board: Dict[str, str] = field(default_factory=dict)      # sheet_uuid -> board_uuid
+    # 板级权威绑定：pcb_doc -> logical board -> schematic -> sheet
+    pcb_board: Dict[str, str] = field(default_factory=dict)        # pcb_doc_uuid -> board_uuid
+    sheet_schematic: Dict[str, str] = field(default_factory=dict)  # sheet_doc_uuid -> schematic_uuid
+    schematic_board: Dict[str, str] = field(default_factory=dict)  # schematic_uuid -> board_uuid
+    attr_conflicts: List[Dict] = field(default_factory=list)       # 跨板同名位号属性不一致
     source_path: str = ""
 
     @property

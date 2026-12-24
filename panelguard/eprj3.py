@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import os
 import zipfile
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from .model import (
@@ -262,11 +262,24 @@ def _attr_index(docs: List[Document]) -> Dict[Tuple[str, str], Dict[str, str]]:
     return idx
 
 
+NULL_TOKENS = {"", "none", "null", "undefined", "n/a", "#n/a", "nan", "—", "-", "--"}
+
+
+def _clean_attr(v) -> str:
+    """过滤日志/导出中常见的空值占位符，避免把 'None' 或 '—' 当成真实立创编号。"""
+    if v is None:
+        return ""
+    s = str(v).strip()
+    return "" if s.lower() in NULL_TOKENS else s
+
+
 def _attr_get(attrs: Dict[str, str], *keys: str) -> str:
     low = {k.lower(): v for k, v in attrs.items()}
     for key in keys:
-        if key.lower() in low and low[key.lower()]:
-            return low[key.lower()]
+        if key.lower() in low:
+            cleaned = _clean_attr(low[key.lower()])
+            if cleaned:
+                return cleaned
     return ""
 
 
@@ -499,6 +512,10 @@ def load_project(path: str) -> Project:
     proj.schematic_titles = {k: str(v.get("name", k)) for k, v in (prof.get("schematics") or {}).items()}
     proj.board_titles = {k: str(v.get("title", k)) for k, v in (prof.get("boards") or {}).items()}
     proj.sheet_board = {k: str(v.get("schematic_uuid", "")) for k, v in (prof.get("sheets") or {}).items()}
+    # 板级权威绑定：pcb_doc -> logical board；sheet -> schematic -> logical board
+    proj.pcb_board = {k: str(v.get("board", "") or k) for k, v in (prof.get("pcbs") or {}).items()}
+    proj.sheet_schematic = {k: str(v.get("schematic_uuid", "") or "") for k, v in (prof.get("sheets") or {}).items()}
+    proj.schematic_board = {k: str(v.get("board", "") or k) for k, v in (prof.get("schematics") or {}).items()}
     # FOOTPRINT 子文档的 META.title 是真实可读封装名；COMPONENT.ATTR.Footprint 存的是其 uuid
     foot_titles: Dict[str, str] = {}
     for doc in docs:
@@ -511,25 +528,43 @@ def load_project(path: str) -> Project:
             c.footprint = foot_titles[c.footprint]
 
     # 真实工程的料号/参数常只写在 SCH_PAGE 的 ATTR 里（PCB ATTR 常缺 Value/Supplier Part）。
-    # 按位号把原理图属性合并到 PCB 元件，避免把可采购工程误报成「缺料」。
-    sch_attrs: Dict[str, Dict[str, Counter]] = {}
+    # 关键：同一 .eprj3 可含多块板（如 v1 与 v2.1），同名位号在不同板可能是完全不同的器件
+    # （v1 的 C2 是 nRF52840 核心板模块，v2.1 的 C2 是 10uF 电容）。必须按 board 隔离属性，
+    # 严禁按位号跨板合并，否则会直接产出买错料的 BOM。
+    sch_attrs: Dict[Tuple[str, str], Dict[str, Counter]] = {}
     for doc in proj.sch_docs:
+        lb = proj.schematic_board.get(proj.sheet_schematic.get(doc.uuid, ""), "")
         # 按 (doc_uuid, parentId) 汇聚属性，再取 Designator
         local: Dict[str, Dict[str, str]] = {}
         for p in doc.primitives:
             if p.type == "ATTR" and p.attrs.get("parentId"):
                 local.setdefault(str(p.attrs["parentId"]), {})[str(p.attrs.get("key", ""))] = \
-                    str(p.attrs.get("value", "") or "")
+                    _clean_attr(p.attrs.get("value", ""))
         for a in local.values():
             des = a.get("Designator", "")
             if not des or des.endswith("?"):
                 continue
-            slot = sch_attrs.setdefault(des, {})
+            slot = sch_attrs.setdefault((lb, des), {})
             for key in ("Value", "Supplier Part", "Manufacturer Part", "Footprint", "LCSC Part Name"):
-                if a.get(key):
-                    slot.setdefault(key, Counter())[a[key]] += 1
+                val = _clean_attr(a.get(key))
+                if val:
+                    slot.setdefault(key, Counter())[val] += 1
+
+    # 记录跨板同名位号属性差异，供上层输出「勿混料」提醒
+    per_des: Dict[str, Dict[str, set]] = defaultdict(lambda: defaultdict(set))
+    for (lb, des), slot in sch_attrs.items():
+        for key, cnt in slot.items():
+            per_des[des][key].update(cnt.keys())
+    proj.attr_conflicts = [
+        {"designator": des, "key": key, "values": sorted(vals)}
+        for des, keys in sorted(per_des.items())
+        for key, vals in keys.items()
+        if len(vals) > 1
+    ]
+
     for c in proj.pcb_components:
-        slot = sch_attrs.get(c.designator, {})
+        lb = proj.pcb_board.get(c.board_id, "")
+        slot = sch_attrs.get((lb, c.designator), {}) if lb else {}
         def pick(attr_field: str, sch_key: str) -> str:
             cnt = slot.get(sch_key)
             return cnt.most_common(1)[0][0] if cnt else ""

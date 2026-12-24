@@ -8,8 +8,8 @@
         "sch_pages": 5,
         "pcb_components": 48,
         "pcb_pads": 250,
-        "lcsc_coverage_approx": 0.77,
-        "unidentified_parts_approx": 9,
+        "lcsc_coverage_approx": 0.69,
+        "unidentified_parts_approx": 12,
         "only_pcb_designators": ["ANT"],
         "single_pad_nets_includes": ["BUSY", "IRQ", "RXEN", "$1N427", "$1N7062"],
         "abnormal_nets_includes": ["$1N427", "$1N7062"],
@@ -17,7 +17,8 @@
         "no_fake_duplicate_refdes": true
       },
       "evidence": [
-        "作者 hardware/pcb/README.md：工程含 v1 与 v2.1 两块 PCB、5 页原理图；BOM.csv 只覆盖 v1，LCSC 列为 — 需自选等效件；部分器件立创商城无货需自行购买",
+        "作者 hardware/pcb/README.md：工程含 v1 与 v2.1 两块 PCB、5 页原理图；BOM.csv 只覆盖 v1（13 位号 100% 对应 prototype 板），LCSC 列为 — 需自选等效件；部分器件立创商城无货需自行购买",
+        "按 .eprj3 profile.boards 隔离原理图属性后的真实工程内 C 号为 33/48=68.75%（PCB1 31/35、v1 2/13），无型号无 C 号 12 个；早期 37/48=77.1% 来自 v1/v2.1 同名位号跨板串味（v1 的 C2 核心板模块被误标成 v2.1 的 10uF/C15850），已证伪并修正",
         "源码 PCB_meshtastic nrf52840 prototype.epcb2 与 PCB1.epcb2 的 COMPONENT/ATTR/PAD_NET 逐项核对",
         "作者 README 明确天线 ANT 区需净空、BMP280 不可换 BME280、U7 必须支持 CASIC 协议；网络一览中写明 BUSY/IRQ 为 v1.0 固件未使用、RXEN 为预留，与单脚网络检出一致",
         "早期基于 FOOTPRINT 模板 PAD 反查时误报 GPS_ANT/GPS_BCKP 为单脚网络，改用 PAD_NET 精确关联后该误报已消除"
