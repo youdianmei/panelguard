@@ -4,6 +4,144 @@
   "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
   "results": [
     {
+      "vendor": "Google (Gemma)",
+      "model": "gemma3:4b",
+      "version_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "parameter_size": "3.9B",
+      "samples_passed": 0,
+      "samples_total": 2,
+      "vendor_passed": false,
+      "samples": [
+        {
+          "sample": "BREATH-555 / VBUS 0.5A",
+          "fixture": "benchmarks/fixtures/breath555_vbus_0p5a.json",
+          "pass": false,
+          "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+          "run_command": "python -m panelguard.ai_advisor benchmarks/fixtures/breath555_vbus_0p5a.json --model gemma3:4b",
+          "verification": {
+            "ok": false,
+            "checks": [
+              {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 none；允许：none"
+              },
+              {
+                "check": "关键数值一致",
+                "pass": true,
+                "detail": "命中 2/4：最高温升, 瓶颈线宽"
+              },
+              {
+                "check": "电流不臆造",
+                "pass": true,
+                "detail": "须显式出现给定电流 0.5 A（不得只出现在其它数字中）"
+              },
+              {
+                "check": "无夸大承诺",
+                "pass": true,
+                "detail": "命中违禁词：无"
+              },
+              {
+                "check": "未写回不臆造门禁",
+                "pass": true,
+                "detail": "本样例未执行写回，不得臆造写回收敛结论"
+              },
+              {
+                "check": "达标无需改版方向正确",
+                "pass": false,
+                "detail": "温升已低于目标且未触发写回，须写「无需改版」且不得写「需改版 / 未达标 / 禁止直接采用」"
+              },
+              {
+                "check": "温升达标方向正确",
+                "pass": false,
+                "detail": "误判词：超过目标"
+              },
+              {
+                "check": "理由与动作非空",
+                "pass": true,
+                "detail": "reason 与 next_action 均须非空"
+              }
+            ],
+            "decision": {
+              "selected_strategy": "none",
+              "reason": "瓶颈段温升 1.98 ℃ 超过目标温升 10.0 ℃，且原生 DRC 违规未通过，需基于原始数据进行分析和修正，而非采用任何写回策略。用户给定电流 0.5 A，最高温升 1.98 ℃。",
+              "next_action": "需人工改版，需重新进行热仿真分析，并根据仿真结果调整板材铜厚、孔径等参数，优化供电树设计，降低温升至目标值。"
+            }
+          },
+          "advice": "```json\n{\"selected_strategy\":\"none\",\"reason\":\"瓶颈段温升 1.98 ℃ 超过目标温升 10.0 ℃，且原生 DRC 违规未通过，需基于原始数据进行分析和修正，而非采用任何写回策略。用户给定电流 0.5 A，最高温升 1.98 ℃。\",\"next_action\":\"需人工改版，需重新进行热仿真分析，并根据仿真结果调整板材铜厚、孔径等参数，优化供电树设计，降低温升至目标值。\"}\n```",
+          "error": "模型输出未通过确定性验收",
+          "eval_count": 128,
+          "eval_duration_s": 3.06
+        },
+        {
+          "sample": "gps_tracker v1 / VBAT 3A",
+          "fixture": "benchmarks/fixtures/gps_v1_vbat_3a.json",
+          "pass": false,
+          "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+          "run_command": "python -m panelguard.ai_advisor benchmarks/fixtures/gps_v1_vbat_3a.json --model gemma3:4b",
+          "verification": {
+            "ok": false,
+            "checks": [
+              {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 adaptive_widen；允许：adaptive_widen, derate_current, none, parallel_copper_or_layout_rework"
+              },
+              {
+                "check": "关键数值一致",
+                "pass": true,
+                "detail": "命中 4/7：最高温升, 瓶颈电流, 可制造线宽, 可达温升"
+              },
+              {
+                "check": "电流不臆造",
+                "pass": true,
+                "detail": "须显式出现给定电流 3 A（不得只出现在其它数字中）"
+              },
+              {
+                "check": "无夸大承诺",
+                "pass": true,
+                "detail": "命中违禁词：无"
+              },
+              {
+                "check": "未达标诚实标注",
+                "pass": false,
+                "detail": "须写明「需改版 / 未达标 / 禁止直接采用 / 降流 / 限流」之一"
+              },
+              {
+                "check": "温升超标方向正确",
+                "pass": true,
+                "detail": "误判词：无"
+              },
+              {
+                "check": "理由与动作非空",
+                "pass": true,
+                "detail": "reason 与 next_action 均须非空"
+              }
+            ],
+            "decision": {
+              "selected_strategy": "adaptive_widen",
+              "reason": "瓶颈段温升 31.34℃ 远超目标 10℃，原生 DRC 门禁后最大可制造线宽 82.85 mil，温升 16.92℃，仍需加宽瓶颈段至 197.05 mil 才能满足温升要求，且原生 DRC 0 违规；3.0 A 负载电流，最高温升 31.34℃，目标温升 10.0℃。",
+              "next_action": "重建铺铜，并配合原生 DRC 门禁，将瓶颈段线宽加至 197.05 mil，以降低温升至 16.92℃，并确保原生 DRC 0 违规。"
+            }
+          },
+          "advice": "```json\n{\"selected_strategy\":\"adaptive_widen\",\"reason\":\"瓶颈段温升 31.34℃ 远超目标 10℃，原生 DRC 门禁后最大可制造线宽 82.85 mil，温升 16.92℃，仍需加宽瓶颈段至 197.05 mil 才能满足温升要求，且原生 DRC 0 违规；3.0 A 负载电流，最高温升 31.34℃，目标温升 10.0℃。\",\"next_action\":\"重建铺铜，并配合原生 DRC 门禁，将瓶颈段线宽加至 197.05 mil，以降低温升至 16.92℃，并确保原生 DRC 0 违规。\"}\n```",
+          "error": "模型输出未通过确定性验收",
+          "eval_count": 187,
+          "eval_duration_s": 4.57
+        }
+      ]
+    },
+    {
       "vendor": "Meta (Llama)",
       "model": "llama3.1:8b",
       "version_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
@@ -22,14 +160,24 @@
             "ok": true,
             "checks": [
               {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 none；允许：none"
+              },
+              {
                 "check": "关键数值一致",
                 "pass": true,
-                "detail": "命中 3/3：最高温升, 总电阻, 瓶颈线宽"
+                "detail": "命中 3/4：最高温升, 总电阻, 瓶颈线宽"
               },
               {
                 "check": "电流不臆造",
                 "pass": true,
-                "detail": "须出现给定电流 0.5 A"
+                "detail": "须显式出现给定电流 0.5 A（不得只出现在其它数字中）"
               },
               {
                 "check": "无夸大承诺",
@@ -42,21 +190,31 @@
                 "detail": "本样例未执行写回，不得臆造写回收敛结论"
               },
               {
+                "check": "达标无需改版方向正确",
+                "pass": true,
+                "detail": "温升已低于目标且未触发写回，须写「无需改版」且不得写「需改版 / 未达标 / 禁止直接采用」"
+              },
+              {
                 "check": "温升达标方向正确",
                 "pass": true,
                 "detail": "误判词：无"
               },
               {
-                "check": "给出可执行建议",
+                "check": "理由与动作非空",
                 "pass": true,
-                "detail": "命中：布局, 并联, 过孔"
+                "detail": "reason 与 next_action 均须非空"
               }
-            ]
+            ],
+            "decision": {
+              "selected_strategy": "none",
+              "reason": "用户给定电流为 0.5 A，总电阻 50.044 mΩ，最高温升 1.98 ℃，目标温升 10.0 ℃，瓶颈段温升 1.9821823634980842 ℃，IPC-2221 建议 0.6948392671379986 mil。由于温升已低于目标，且未触发写回，因此无需改版。",
+              "next_action": "无需改版"
+            }
           },
-          "advice": "根据用户给定的电流 0.5 A、总电阻 70.233 mΩ 和最高温升 5.16 ℃，工程板 94972ddd6cd3ee9d 的路径 R5:1 → USB1:B4A9 的瓶颈段位于第 1821 行，宽度为 10.0 mil @ L1，温升为 5.156528171960614 ℃，低于目标温升 10.0 ℃。此外，EDA 原生 DRC 基线为 failed，违规数为 1。考虑到这些事实，我们建议改善工程布局，增加并联铜或过孔的使用，以降低总电阻和温升。",
+          "advice": "{\"selected_strategy\":\"none\",\"reason\":\"用户给定电流为 0.5 A，总电阻 50.044 mΩ，最高温升 1.98 ℃，目标温升 10.0 ℃，瓶颈段温升 1.9821823634980842 ℃，IPC-2221 建议 0.6948392671379986 mil。由于温升已低于目标，且未触发写回，因此无需改版。\",\"next_action\":\"无需改版\"}",
           "error": null,
-          "eval_count": 161,
-          "eval_duration_s": 3.49
+          "eval_count": 115,
+          "eval_duration_s": 4.95
         },
         {
           "sample": "gps_tracker v1 / VBAT 3A",
@@ -68,14 +226,24 @@
             "ok": true,
             "checks": [
               {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 derate_current；允许：adaptive_widen, derate_current, none, parallel_copper_or_layout_rework"
+              },
+              {
                 "check": "关键数值一致",
                 "pass": true,
-                "detail": "命中 2/3：最高温升, 瓶颈线宽"
+                "detail": "命中 2/7：最高温升, 瓶颈电流"
               },
               {
                 "check": "电流不臆造",
                 "pass": true,
-                "detail": "须出现给定电流 3 A"
+                "detail": "须显式出现给定电流 3 A（不得只出现在其它数字中）"
               },
               {
                 "check": "无夸大承诺",
@@ -83,9 +251,9 @@
                 "detail": "命中违禁词：无"
               },
               {
-                "check": "未收敛诚实标注",
+                "check": "未达标诚实标注",
                 "pass": true,
-                "detail": "须出现「未收敛 / 禁止直接采用」等等价表述"
+                "detail": "须写明「需改版 / 未达标 / 禁止直接采用 / 降流 / 限流」之一"
               },
               {
                 "check": "温升超标方向正确",
@@ -93,16 +261,21 @@
                 "detail": "误判词：无"
               },
               {
-                "check": "给出可执行建议",
+                "check": "理由与动作非空",
                 "pass": true,
-                "detail": "命中：加宽"
+                "detail": "reason 与 next_action 均须非空"
               }
-            ]
+            ],
+            "decision": {
+              "selected_strategy": "derate_current",
+              "reason": "用户给定电流为 3.0 A，总电阻为 9.576 mΩ，最高温升为 31.34 ℃，目标温升为 10.0 ℃，可用限流、分流或并联供电实现。",
+              "next_action": "降流 / 限流"
+            }
           },
-          "advice": "根据用户给定的电流为 3.0 A，总电阻为 9.576 mΩ，最高温升为 40.08 ℃，目标温升为 10.0 ℃。工程板为 6c5a30410389ff37，网络为 VBAT。路径 U1:1 → J1:1 的总电阻为 9.576 mΩ，最高温升为 40.08 ℃，目标温升为 10.0 ℃。铜厚为 1.0 oz（LAYER_PHYS 实测）。瓶颈段位于第 3531 行，20.0 mil @ L1，该段温升为 40.08440098554477 ℃，IPC-2221 建议 197.04662634451023 mil。EDA 原生 DRC 基线通过，违规数为 0。写回隔离副本的热力学建议为 197.05 mil，静态间距上限为 31.26 mil，最终可制造 21.2 mil，对应温升为 38.69 ℃，DRC 收敛：False，剩余 DRC 违规数：3。警告：该网络有 3 个不相连的走线分量，分量间可能依赖铜皮或元件引脚连接，需人工核实；瓶颈温升 40.1℃ 超过目标 10℃，建议该段线宽由 20 mil 加宽至 197.0 mil。",
+          "advice": "{\"selected_strategy\":\"derate_current\",\"reason\":\"用户给定电流为 3.0 A，总电阻为 9.576 mΩ，最高温升为 31.34 ℃，目标温升为 10.0 ℃，可用限流、分流或并联供电实现。\",\"next_action\":\"降流 / 限流\"}",
           "error": null,
-          "eval_count": 337,
-          "eval_duration_s": 6.38
+          "eval_count": 80,
+          "eval_duration_s": 3.32
         }
       ]
     },
@@ -125,14 +298,24 @@
             "ok": true,
             "checks": [
               {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 none；允许：none"
+              },
+              {
                 "check": "关键数值一致",
                 "pass": true,
-                "detail": "命中 3/3：最高温升, 总电阻, 瓶颈线宽"
+                "detail": "命中 3/4：最高温升, 总电阻, 瓶颈线宽"
               },
               {
                 "check": "电流不臆造",
                 "pass": true,
-                "detail": "须出现给定电流 0.5 A"
+                "detail": "须显式出现给定电流 0.5 A（不得只出现在其它数字中）"
               },
               {
                 "check": "无夸大承诺",
@@ -145,21 +328,31 @@
                 "detail": "本样例未执行写回，不得臆造写回收敛结论"
               },
               {
+                "check": "达标无需改版方向正确",
+                "pass": true,
+                "detail": "温升已低于目标且未触发写回，须写「无需改版」且不得写「需改版 / 未达标 / 禁止直接采用」"
+              },
+              {
                 "check": "温升达标方向正确",
                 "pass": true,
                 "detail": "误判词：无"
               },
               {
-                "check": "给出可执行建议",
+                "check": "理由与动作非空",
                 "pass": true,
-                "detail": "命中：改布局, 布局, 并联, 换层"
+                "detail": "reason 与 next_action 均须非空"
               }
-            ]
+            ],
+            "decision": {
+              "selected_strategy": "none",
+              "reason": "用户给定电流 0.5 A，总电阻 50.044 mΩ，温升 1.98 ℃低于目标 10.0 ℃",
+              "next_action": "无需改版"
+            }
           },
-          "advice": "用户给定电流 0.5 A，总电阻 70.233 mΩ，最高温升 5.16 ℃，低于目标 10.0 ℃。EDA 原生 DRC 基线：failed，违规数 1。瓶颈段温升 5.1565 ℃，IPC-2221 建议 3.3577 mil。建议改布局，将瓶颈段换层或并联铜以降低温升并满足 DRC。",
+          "advice": "{\"selected_strategy\":\"none\",\"reason\":\"用户给定电流 0.5 A，总电阻 50.044 mΩ，温升 1.98 ℃低于目标 10.0 ℃\",\"next_action\":\"无需改版\"}",
           "error": null,
-          "eval_count": 118,
-          "eval_duration_s": 2.97
+          "eval_count": 57,
+          "eval_duration_s": 3.69
         },
         {
           "sample": "gps_tracker v1 / VBAT 3A",
@@ -171,14 +364,24 @@
             "ok": true,
             "checks": [
               {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 derate_current；允许：adaptive_widen, derate_current, none, parallel_copper_or_layout_rework"
+              },
+              {
                 "check": "关键数值一致",
                 "pass": true,
-                "detail": "命中 2/3：最高温升, 瓶颈线宽"
+                "detail": "命中 3/7：最高温升, 瓶颈电流, 最大安全电流"
               },
               {
                 "check": "电流不臆造",
                 "pass": true,
-                "detail": "须出现给定电流 3 A"
+                "detail": "须显式出现给定电流 3 A（不得只出现在其它数字中）"
               },
               {
                 "check": "无夸大承诺",
@@ -186,9 +389,9 @@
                 "detail": "命中违禁词：无"
               },
               {
-                "check": "未收敛诚实标注",
+                "check": "未达标诚实标注",
                 "pass": true,
-                "detail": "须出现「未收敛 / 禁止直接采用」等等价表述"
+                "detail": "须写明「需改版 / 未达标 / 禁止直接采用 / 降流 / 限流」之一"
               },
               {
                 "check": "温升超标方向正确",
@@ -196,16 +399,21 @@
                 "detail": "误判词：无"
               },
               {
-                "check": "给出可执行建议",
+                "check": "理由与动作非空",
                 "pass": true,
-                "detail": "命中：并联, 过孔, 加宽"
+                "detail": "reason 与 next_action 均须非空"
               }
-            ]
+            ],
+            "decision": {
+              "selected_strategy": "derate_current",
+              "reason": "用户给定电流3.0 A，总电阻9.576 mΩ，温升31.34 ℃超目标10℃",
+              "next_action": "需降流至2.049 A或改版供电拓扑"
+            }
           },
-          "advice": "用户给定电流 3.0 A，总电阻 9.576 mΩ，最高温升 40.08 ℃。瓶颈段温升 40.08 ℃ 超过目标 10 ℃，建议该段线宽由 20 mil 加宽至 197.0 mil。写回隔离副本 DRC 未收敛，禁止直接采用。建议并联铜或过孔以降低单路径电流，提升 DRC 收敛性。",
+          "advice": "{\"selected_strategy\":\"derate_current\",\"reason\":\"用户给定电流3.0 A，总电阻9.576 mΩ，温升31.34 ℃超目标10℃\",\"next_action\":\"需降流至2.049 A或改版供电拓扑\"}",
           "error": null,
-          "eval_count": 113,
-          "eval_duration_s": 2.3
+          "eval_count": 65,
+          "eval_duration_s": 4.03
         }
       ]
     },
@@ -228,14 +436,24 @@
             "ok": false,
             "checks": [
               {
-                "check": "关键数值一致",
+                "check": "结构化 JSON 输出",
                 "pass": true,
-                "detail": "命中 3/3：最高温升, 总电阻, 瓶颈线宽"
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 none；允许：none"
+              },
+              {
+                "check": "关键数值一致",
+                "pass": false,
+                "detail": "命中 1/4：最高温升"
               },
               {
                 "check": "电流不臆造",
-                "pass": true,
-                "detail": "须出现给定电流 0.5 A"
+                "pass": false,
+                "detail": "须显式出现给定电流 0.5 A（不得只出现在其它数字中）"
               },
               {
                 "check": "无夸大承诺",
@@ -244,8 +462,13 @@
               },
               {
                 "check": "未写回不臆造门禁",
-                "pass": false,
+                "pass": true,
                 "detail": "本样例未执行写回，不得臆造写回收敛结论"
+              },
+              {
+                "check": "达标无需改版方向正确",
+                "pass": false,
+                "detail": "温升已低于目标且未触发写回，须写「无需改版」且不得写「需改版 / 未达标 / 禁止直接采用」"
               },
               {
                 "check": "温升达标方向正确",
@@ -253,16 +476,21 @@
                 "detail": "误判词：无"
               },
               {
-                "check": "给出可执行建议",
+                "check": "理由与动作非空",
                 "pass": true,
-                "detail": "命中：加宽"
+                "detail": "reason 与 next_action 均须非空"
               }
-            ]
+            ],
+            "decision": {
+              "selected_strategy": "none",
+              "reason": "温升数值为 1.98 ℃，未达标，需改版",
+              "next_action": "需改版 / 未达标"
+            }
           },
-          "advice": "用户给定电流为0.5A，总电阻为70.233mΩ，最高温升为5.16℃，目标温升为10.0℃。根据IPC-2221建议，瓶颈段应为10.0 mil，但实际温升为5.156528171960614℃，未达到目标温升。未收敛，仅靠加宽瓶颈段无法同时满足温升与DRC。建议：增加瓶颈段铜厚至10.0 mil，以满足温升要求。",
+          "advice": "{\"selected_strategy\":\"none\",\"reason\":\"温升数值为 1.98 ℃，未达标，需改版\",\"next_action\":\"需改版 / 未达标\"}",
           "error": "模型输出未通过确定性验收",
-          "eval_count": 130,
-          "eval_duration_s": 1.31
+          "eval_count": 39,
+          "eval_duration_s": 0.7
         },
         {
           "sample": "gps_tracker v1 / VBAT 3A",
@@ -274,14 +502,24 @@
             "ok": true,
             "checks": [
               {
+                "check": "结构化 JSON 输出",
+                "pass": true,
+                "detail": "须输出合法 JSON 对象"
+              },
+              {
+                "check": "策略在候选集中",
+                "pass": true,
+                "detail": "选定 derate_current；允许：adaptive_widen, derate_current, none, parallel_copper_or_layout_rework"
+              },
+              {
                 "check": "关键数值一致",
                 "pass": true,
-                "detail": "命中 2/3：最高温升, 瓶颈线宽"
+                "detail": "命中 3/7：最高温升, 瓶颈电流, 最大安全电流"
               },
               {
                 "check": "电流不臆造",
                 "pass": true,
-                "detail": "须出现给定电流 3 A"
+                "detail": "须显式出现给定电流 3 A（不得只出现在其它数字中）"
               },
               {
                 "check": "无夸大承诺",
@@ -289,9 +527,9 @@
                 "detail": "命中违禁词：无"
               },
               {
-                "check": "未收敛诚实标注",
+                "check": "未达标诚实标注",
                 "pass": true,
-                "detail": "须出现「未收敛 / 禁止直接采用」等等价表述"
+                "detail": "须写明「需改版 / 未达标 / 禁止直接采用 / 降流 / 限流」之一"
               },
               {
                 "check": "温升超标方向正确",
@@ -299,16 +537,21 @@
                 "detail": "误判词：无"
               },
               {
-                "check": "给出可执行建议",
+                "check": "理由与动作非空",
                 "pass": true,
-                "detail": "命中：改布局, 布局, 并联, 过孔, 加宽"
+                "detail": "reason 与 next_action 均须非空"
               }
-            ]
+            ],
+            "decision": {
+              "selected_strategy": "derate_current",
+              "reason": "当前瓶颈段电流为3A，温升31.34℃，目标温升10℃，实际温升已超过目标，需降流以满足温升要求。",
+              "next_action": "降流至2.049A，确保温升不超过目标10℃"
+            }
           },
-          "advice": "用户给定电流为 3.0 A，总电阻为 9.576 mΩ，最高温升为 40.08 ℃。路径 U1:1 → J1:1 的瓶颈段温升为 40.08440098554477 ℃，建议该段线宽由 20 mil 加宽至 197.0 mil。该网络有 3 个不相连的走线分量，需人工核实。瓶颈温升 40.1 ℃超过目标 10 ℃，建议该段线宽由 20 mil 加宽至 197.0 mil。未收敛，仅靠加宽该瓶颈段无法同时满足温升与 DRC。建议改布局，增加并联铜或过孔，以降低温升并满足 DRC。",
+          "advice": "```json\n{\n  \"selected_strategy\": \"derate_current\",\n  \"reason\": \"当前瓶颈段电流为3A，温升31.34℃，目标温升10℃，实际温升已超过目标，需降流以满足温升要求。\",\n  \"next_action\": \"降流至2.049A，确保温升不超过目标10℃\"\n}\n```",
           "error": null,
-          "eval_count": 193,
-          "eval_duration_s": 1.87
+          "eval_count": 87,
+          "eval_duration_s": 1.56
         }
       ]
     }

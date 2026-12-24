@@ -76,18 +76,25 @@ class CliBridge:
         if not self.exe:
             self.error = "未找到嘉立创 EDA 专业版 CLI"
             return None
-        try:
-            r = subprocess.run(
-                [self.exe, "invoke", "--session", self.session_id, "--code-file", "-",
-                 "--timeout", str(timeout_ms)],
-                input=code, capture_output=True, text=True,
-                encoding="utf-8", errors="replace",
-                timeout=max(180, timeout_ms // 1000 + 30),
-            )
-        except Exception as e:  # pragma: no cover
-            self.error = str(e)
-            return None
-        return _extract_json(r.stdout)
+        for attempt in range(2):
+            try:
+                r = subprocess.run(
+                    [self.exe, "invoke", "--session", self.session_id, "--code-file", "-",
+                     "--timeout", str(timeout_ms)],
+                    input=code, capture_output=True, text=True,
+                    encoding="utf-8", errors="replace",
+                    timeout=max(180, timeout_ms // 1000 + 30),
+                )
+            except Exception as e:  # pragma: no cover
+                self.error = str(e)
+                return None
+            payload = _extract_json(r.stdout)
+            msg = str((payload or {}).get("error", {}).get("message", ""))
+            if attempt == 0 and any(k in msg for k in ("command-space-missing", "command space not ready", "没有相关订阅")):
+                time.sleep(2)
+                continue
+            return payload
+        return payload
 
     def close(self) -> None:
         if self.session_id:
@@ -106,19 +113,57 @@ def _wait_project_ready(bridge: CliBridge, board_uuid: str, timeout: float = 60.
     """工程树异步刷新：轮询直到目标 PCB 出现，返回标签页 id；超时返回 None。"""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        r = bridge.invoke_code(
-            'const x = await eda.dmt_Pcb.getAllPcbsInfo(); '
-            'return { uuids: x ? x.map(z => z.uuid) : null };', timeout_ms=60000)
-        uuids = ((r or {}).get("value") or {}).get("uuids")
-        if uuids and board_uuid in uuids:
-            tab = bridge.invoke_code(
-                f'const tab = await eda.dmt_EditorControl.openDocument({json.dumps(board_uuid)}); '
-                'return { tab: tab || null };', timeout_ms=120000)
-            tab_id = ((tab or {}).get("value") or {}).get("tab")
-            if tab_id:
-                return tab_id
+        try:
+            r = bridge.invoke_code(
+                'const x = await eda.dmt_Pcb.getAllPcbsInfo(); '
+                'return { uuids: x ? x.map(z => z.uuid) : null };', timeout_ms=60000)
+            uuids = ((r or {}).get("value") or {}).get("uuids")
+            if uuids and board_uuid in uuids:
+                tab = bridge.invoke_code(
+                    f'const tab = await eda.dmt_EditorControl.openDocument({json.dumps(board_uuid)}); '
+                    'return { tab: tab || null };', timeout_ms=120000)
+                tab_id = ((tab or {}).get("value") or {}).get("tab")
+                if tab_id:
+                    return tab_id
+        except Exception:  # pragma: no cover - 瞬态 CLI 启动竞态，继续轮询
+            pass
         time.sleep(2)
     return None
+
+
+def drc_with_repour(project_path: str, board_uuid: str, exe: str = "") -> Dict:
+    """在已打开的工程副本上重建铺铜后运行原生 DRC。
+
+    改线宽后 .epcb2 里保存的 POURED 填充是旧几何，若直接 DRC 会把「未重铺的
+    旧铜皮」误判为新线宽的 Safe Spacing 违规；必须先调用官方
+    pcb_PrimitivePour.rebuildAllCopperRegions()，再取 checkDetailed 结果。
+    """
+    with CliBridge(exe) as bridge:
+        if not bridge.open(project_path):
+            return {"available": False, "error": bridge.error}
+        tab_id = _wait_project_ready(bridge, board_uuid)
+        if not tab_id:
+            return {"available": False, "error": bridge.error or "等待 PCB 画布就绪超时"}
+        code = """
+try {
+  await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+} catch (e) {
+  return { available: false, error: "重建铺铜失败：" + String(e && e.message || e) };
+}
+try {
+  const r = await eda.pcb_Drc.checkDetailed({});
+  return { available: true, state: r.state, totalCount: r.totalCount,
+           failedItems: r.failedItems,
+           violations: Array.isArray(r.violations) ? r.violations.slice(0, 20) : [] };
+} catch (e) {
+  return { available: false, error: "DRC 检查失败：" + String(e && e.message || e) };
+}
+"""
+        payload = bridge.invoke_code(code, timeout_ms=INVOKE_TIMEOUT_MS)
+        if not payload or not payload.get("ok"):
+            return {"available": False, "error": (payload or {}).get("error", {}).get("message", "invoke 失败")}
+        val = dict(payload.get("value") or {})
+        return val
 
 
 def probe_board(project_path: str, board_uuid: str, with_drc: bool = True,

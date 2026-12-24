@@ -1,9 +1,9 @@
-"""模型解读层的确定性验收测试 + 探查入口测试。"""
+"""模型驱动决策层的确定性验收测试 + 探查入口测试。"""
 import json
 import os
 import unittest
 
-from panelguard.ai_advisor import advise, build_prompt, verify_advice
+from panelguard.ai_advisor import advise, build_strategy_prompt, verify_strategy_advice
 from panelguard.inspect import inspect_project
 from benchmarks.model_compatibility import vendor_of
 
@@ -20,41 +20,56 @@ def _load(p):
 
 
 class TestAiAdvisor(unittest.TestCase):
-    def test_1_prompt_uses_only_verified_evidence(self):
-        p = build_prompt(_load(FIX_GPS))
+    def test_1_prompt_uses_verified_evidence_and_drc_strategies(self):
+        p = build_strategy_prompt(_load(FIX_GPS))
         self.assertIn("3.0 A", p)
         self.assertIn("9.576", p)
-        self.assertIn("40.08", p)
-        self.assertIn("未收敛", p)
+        self.assertIn("31.34", p)
+        self.assertIn("82.85", p)
+        self.assertIn("2.049", p)
+        self.assertIn("adaptive_widen", p)
+        self.assertIn("derate_current", p)
+        self.assertIn("判定口径", p)
 
-    def test_2_verifier_catches_fabrication_and_hallucination(self):
+    def test_2_verifier_accepts_valid_decision_and_catches_hallucination(self):
         payload = _load(FIX_GPS)
-        good = ("VBAT 3.0 A，总电阻 9.576 mΩ，最高温升 40.08 ℃，瓶颈 20 mil。"
-                "写回隔离副本 DRC 未收敛，禁止直接采用。建议并联铜或过孔分流。")
-        self.assertTrue(verify_advice(good, payload)["ok"])
-        bad = ("电流 5 A，温升 40.08 ℃，总电阻 9.576 mΩ，瓶颈 20 mil，"
-               "写回后可直接采用，保证量产可用。建议加宽。")
-        v = verify_advice(bad, payload)
+        good = json.dumps({
+            "selected_strategy": "derate_current",
+            "reason": "3.0 A 下最高温升 31.34℃，0-DRC 最大安全电流 2.049 A",
+            "next_action": "需降流至 2.049 A 以下或增加并联铜",
+        }, ensure_ascii=False)
+        self.assertTrue(verify_strategy_advice(good, payload)["ok"])
+
+        bad = json.dumps({
+            "selected_strategy": "invented_strategy",
+            "reason": "电流 5 A，温升 31.34℃，加宽至 197.05 mil 后满足目标",
+            "next_action": "可直接采用，保证量产可用",
+        }, ensure_ascii=False)
+        v = verify_strategy_advice(bad, payload)
         self.assertFalse(v["ok"])
         failed = [c["check"] for c in v["checks"] if not c["pass"]]
+        self.assertIn("策略在候选集中", failed)
         self.assertIn("电流不臆造", failed)
         self.assertIn("无夸大承诺", failed)
-        self.assertIn("未收敛诚实标注", failed)
+        self.assertIn("未达标诚实标注", failed)
 
-    def test_3_verifier_catches_invented_gate_on_no_writeback(self):
-        payload = _load(FIX_555)
-        bad = ("0.5 A，70.233 mΩ，5.16 ℃，10.0 mil，建议改布局。"
-               "写回隔离副本 DRC 未收敛，禁止直接采用。")
-        v = verify_advice(bad, payload)
+    def test_3_verifier_rejects_invalid_json(self):
+        v = verify_strategy_advice("我认为应该加宽", _load(FIX_GPS))
         self.assertFalse(v["ok"])
-        self.assertIn("未写回不臆造门禁", [c["check"] for c in v["checks"] if not c["pass"]])
+        self.assertIn("结构化 JSON 输出", [c["check"] for c in v["checks"] if not c["pass"]])
 
-    def test_4_verifier_catches_reversed_target_direction(self):
+    def test_4_verifier_catches_invented_gate_and_reversed_direction(self):
         payload = _load(FIX_555)
-        bad = ("0.5 A，70.233 mΩ，5.16 ℃，未达目标 10.0 ℃，10.0 mil，建议改布局或并联铜。")
-        v = verify_advice(bad, payload)
+        bad = json.dumps({
+            "selected_strategy": "none",
+            "reason": "0.5 A，总电阻 50.044 mΩ，最高温升 1.98 ℃，写回隔离副本 DRC 未收敛",
+            "next_action": "需改版，重新布线",
+        }, ensure_ascii=False)
+        v = verify_strategy_advice(bad, payload)
         self.assertFalse(v["ok"])
-        self.assertIn("温升达标方向正确", [c["check"] for c in v["checks"] if not c["pass"]])
+        names = [c["check"] for c in v["checks"] if not c["pass"]]
+        self.assertIn("未写回不臆造门禁", names)
+        self.assertIn("达标无需改版方向正确", names)
 
     @unittest.skipUnless(os.environ.get("PANELGUARD_TEST_MODEL"), "需设 PANELGUARD_TEST_MODEL 才调用本地模型")
     def test_5_live_model_compatibility(self):

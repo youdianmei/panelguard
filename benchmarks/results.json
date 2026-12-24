@@ -1,7 +1,7 @@
 {
   "projects": {
     "nrf52840 gps tracker": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\gps_tracker\\hardware\\pcb\\nrf52840 gps tracker\\nrf52840 gps tracker.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\gps_tracker\\hardware\\pcb\\nrf52840 gps tracker\\nrf52840 gps tracker.eprj3",
       "summary": {
         "checks": 5,
         "passed": 5,
@@ -223,7 +223,7 @@
       }
     },
     "case1_power_regulator": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case1_power_regulator\\case1_power_regulator.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case1_power_regulator\\case1_power_regulator.eprj3",
       "summary": {
         "checks": 5,
         "passed": 2,
@@ -323,7 +323,7 @@
       }
     },
     "case2_opamp_filter": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case2_opamp_filter\\case2_opamp_filter.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case2_opamp_filter\\case2_opamp_filter.eprj3",
       "summary": {
         "checks": 5,
         "passed": 2,
@@ -423,7 +423,7 @@
       }
     },
     "case3_mcu_pwm_adc": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case3_mcu_pwm_adc\\case3_mcu_pwm_adc.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case3_mcu_pwm_adc\\case3_mcu_pwm_adc.eprj3",
       "summary": {
         "checks": 5,
         "passed": 2,
@@ -523,7 +523,7 @@
       }
     },
     "case4_fault_tolerance": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case4_fault_tolerance\\case4_fault_tolerance.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case4_fault_tolerance\\case4_fault_tolerance.eprj3",
       "summary": {
         "checks": 5,
         "passed": 2,
@@ -623,7 +623,7 @@
       }
     },
     "case5_power_amp_adc": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case5_power_amp_adc\\case5_power_amp_adc.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case5_power_amp_adc\\case5_power_amp_adc.eprj3",
       "summary": {
         "checks": 5,
         "passed": 4,
@@ -732,7 +732,7 @@
       }
     },
     "case6_buck_pdn_4layer": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case6_buck_pdn_4layer\\case6_buck_pdn_4layer.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case6_buck_pdn_4layer\\case6_buck_pdn_4layer.eprj3",
       "summary": {
         "checks": 5,
         "passed": 4,
@@ -841,7 +841,7 @@
       }
     },
     "case7_bridge_ina_adc": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case7_bridge_ina_adc\\case7_bridge_ina_adc.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case7_bridge_ina_adc\\case7_bridge_ina_adc.eprj3",
       "summary": {
         "checks": 5,
         "passed": 4,
@@ -950,7 +950,7 @@
       }
     },
     "case8_hbridge_motor_drv": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case8_hbridge_motor_drv\\case8_hbridge_motor_drv.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case8_hbridge_motor_drv\\case8_hbridge_motor_drv.eprj3",
       "summary": {
         "checks": 5,
         "passed": 4,
@@ -1059,7 +1059,7 @@
       }
     },
     "BREATH-555": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\benchmarks\\case9_breath555_real_board\\BREATH-555.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\benchmarks\\case9_breath555_real_board\\BREATH-555.eprj3",
       "summary": {
         "checks": 5,
         "passed": 4,
@@ -1190,7 +1190,7 @@
       }
     },
     "rc_filter_demo": {
-      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\..\\..\\benchmarks\\qingpingdiao\\samples\\rc_filter_demo\\rc_filter_demo.eprj3",
+      "path": "E:\\work buddy\\2026-12-24-11-22-22\\panelguard\\benchmarks\\data\\qingpingdiao\\samples\\rc_filter_demo\\rc_filter_demo.eprj3",
       "summary": {
         "checks": 5,
         "passed": 4,

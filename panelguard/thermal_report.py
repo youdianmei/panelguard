@@ -87,6 +87,7 @@ def render_thermal_report(geo: BoardGeometry, result: PathResult,
                    f'瓶颈 {b.delta_t_c:.1f}℃ · {b.width_mil:g}mil</text>')
     svg.append('</svg>')
 
+    p = payload or {}
     rows = []
     for i, s in enumerate(result.segments, 1):
         flag = ' class="bottleneck"' if s.record_id == bottleneck_id else ''
@@ -94,27 +95,93 @@ def render_thermal_report(geo: BoardGeometry, result: PathResult,
             f'<tr{flag}><td>{i}</td><td>L{s.layer}</td>'
             f'<td>{s.x1:.1f},{s.y1:.1f} → {s.x2:.1f},{s.y2:.1f}</td>'
             f'<td>{s.length_mil:.1f}</td><td>{s.width_mil:g}</td>'
+            f'<td>{s.current_a:g}</td>'
             f'<td>{s.resistance_mohm:.3f}</td>'
             f'<td style="color:{_heat_color(s.delta_t_c, result.target_delta_t_c)};font-weight:700">{s.delta_t_c:.2f}</td>'
             f'<td>{s.recommended_width_mil:.1f}</td></tr>'
         )
 
-    wb = (payload or {}).get("writeback") or {}
-    drc = (payload or {}).get("cli_drc")
+    wb = p.get("writeback") or {}
+    drc = p.get("cli_drc")
     if drc:
         drc_text = (f'{drc.get("state")} · 违规 {drc.get("totalCount", "?")} 项 · '
                     f'失败规则 {drc.get("failedItems", "?")} 项')
     else:
         drc_text = "未执行（本机无 CLI 或已禁用）"
-    drc_gate = wb.get("cli_drc_no_new_violations")
-    if drc_gate is True:
+    if wb.get("converged") and wb.get("drc_count") == 0:
+        gate = "通过：重建铺铜后隔离副本原生 DRC 0 违规，可直接采用该加宽副本"
+    elif wb.get("cli_drc_no_new_violations") is True:
         gate = "通过：隔离副本原生 DRC 未新增违规"
-    elif drc_gate is False:
+    elif wb.get("cli_drc_no_new_violations") is False:
         gate = "未通过：隔离副本原生 DRC 新增违规，建议线宽不可直接写回"
     elif wb.get("output_file"):
         gate = "未对比：CLI 原生 DRC 未能执行（" + html.escape(str(wb.get("cli_drc_error") or "未知原因")) + "）"
     else:
         gate = "未超温，无需加宽"
+
+    multi = p.get("solver_model") == "multi_load_tree"
+    sinks_html = ""
+    if multi:
+        sc = p.get("sink_currents") or {}
+        sinks_html = (
+            "<h2>多负载供电树与电流分配</h2><p>电流源：<b>" + html.escape(str(p.get("source")))
+            + "</b>；分配模式：<b>" + html.escape(str(p.get("load_mode")))
+            + "</b>；最大压降：<b>" + str(p.get("max_voltage_drop_mv", "—")) + " mV</b></p>"
+            + "<ul>" + "".join(f"<li>{html.escape(k)}：{v:g} A</li>" for k, v in sc.items()) + "</ul>"
+        )
+        vias = p.get("vias") or []
+        if vias:
+            vrows = "".join(
+                f"<tr><td>{html.escape(str(v['id']))}</td><td>L{v['layer_from']}→L{v['layer_to']}</td>"
+                f"<td>{v['hole_diameter_mil']:g}</td><td>{v['current_a']:g}</td>"
+                f"<td>{v['resistance_mohm']:.3f}</td><td>{v['delta_t_c']:.2f}</td></tr>"
+                for v in vias[:20]
+            )
+            sinks_html += (
+                f"<h2>过孔载流（{len(vias)} 个，最高温升 {p.get('max_via_delta_t_c', 0)} ℃）</h2>"
+                "<table><thead><tr><th>ID</th><th>换层</th><th>孔径 mil</th><th>电流 A</th>"
+                "<th>mΩ</th><th>ΔT℃</th></tr></thead><tbody>" + vrows + "</tbody></table>"
+            )
+        pi = p.get("pour_info") or {}
+        if pi.get("by_net_layer"):
+            sinks_html += (
+                "<h2>铺铜 / 参考平面分布（仅元信息统计）</h2><p>"
+                + "；".join(f"{html.escape(k)} × {v}" for k, v in pi["by_net_layer"].items())
+                + "。参考层：" + ("、".join(f"L{x}" for x in pi.get("reference_layers", [])) or "无")
+                + "。实际填充宽度需 EDA 重算，未折算为温升折减。</p>"
+            )
+    rp = p.get("return_path") or {}
+    if rp:
+        miss = rp.get("missing") or []
+        prop_rows = "".join(
+            f"<tr><td>{html.escape(str(m['net']))}</td><td>({m['x']:g},{m['y']:g})</td>"
+            f"<td>{m['nearest_gnd_via_mil'] if m['nearest_gnd_via_mil'] is not None else '—'}</td>"
+            f"<td>" + (f"({pv['x']:g},{pv['y']:g})" if (pv := m.get("proposed_stitching_via")) else "无安全位") + "</td></tr>"
+            for m in miss[:20]
+        )
+        sinks_html += (
+            f"<h2>换层回流连续性与缝合过孔（半径 {rp.get('radius_mil', 25):g} mil）</h2>"
+            f"<p>GND 缝合过孔 {rp.get('gnd_via_count', 0)} 个；非 GND 换层过孔 "
+            f"{rp.get('layer_change_via_count', 0)} 个，其中附近已有回流过孔 "
+            f"{rp.get('covered_count', 0)} 个、缺失 {rp.get('missing_count', 0)} 个。</p>"
+            + (f"<table><thead><tr><th>网络</th><th>换层过孔 (mil)</th><th>最近 GND 过孔</th>"
+               f"<th>建议缝合过孔坐标</th></tr></thead><tbody>{prop_rows}</tbody></table>"
+               if prop_rows else "")
+        )
+    strategies_html = ""
+    strategies = p.get("strategies") or []
+    if strategies:
+        srows = "".join(
+            f"<tr><td><b>{html.escape(s['title'])}</b></td>"
+            f"<td>{'可采用（0-DRC 已验证）' if s.get('adoptable') else '需人工改版/不可直接采用'}</td>"
+            f"<td>{html.escape(str(s.get('description', '')))}</td></tr>"
+            for s in strategies
+        )
+        strategies_html = (
+            "<h2>改版策略清单（原生 DRC 门禁）</h2>"
+            "<table><thead><tr><th>策略</th><th>门禁</th><th>结论与依据</th></tr></thead>"
+            "<tbody>" + srows + "</tbody></table>"
+        )
 
     def li(items: List[str]) -> str:
         return "".join(f"<li>{html.escape(x)}</li>" for x in items)
@@ -162,19 +229,22 @@ ul{{margin:6px 0;padding-left:20px}}li{{margin:4px 0}}
 <span><i class="dot" style="background:#2364aa"></i>汇</span>
 <span>坐标单位 mil，Y 轴已翻转以匹配常规视图</span></div></div>
 <div class="panel"><h2>逐段明细（{len(result.segments)} 段）</h2>
-<div style="max-height:470px;overflow:auto"><table><thead><tr><th>#</th><th>层</th><th>起→止 (mil)</th><th>长</th><th>线宽</th><th>mΩ</th><th>ΔT℃</th><th>建议宽</th></tr></thead>
+<div style="max-height:470px;overflow:auto"><table><thead><tr><th>#</th><th>层</th><th>起→止 (mil)</th><th>长</th><th>线宽</th><th>电流A</th><th>mΩ</th><th>ΔT℃</th><th>建议宽</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></div>
+{sinks_html}
 <h2>热目标与工艺约束</h2>
 <p>IPC-2221 热力学建议线宽：<b>{result.bottleneck.recommended_width_mil:.1f} mil</b>；
 静态间距折算上限：<b>{wb.get('static_spacing_limit_mil', '—')} mil</b>；
 DRC 收敛后可直接采用线宽：<b>{wb.get('manufacturable_width_mil', '—')} mil</b>
 （该宽度下预计温升 <b>{wb.get('achievable_delta_t_c', '—')} ℃</b>）
 {'，仍高于目标，需改布局或增加并联铜/散热过孔' if (wb.get('achievable_delta_t_c') or 0) > result.target_delta_t_c else ''}</p>
+{wb.get('max_safe_current_a') and '<p>0-DRC 最大安全电流：<b>' + str(wb['max_safe_current_a']) + ' A</b>（给定 ' + str(wb.get('given_current_a')) + ' A）</p>' or ''}
 {wb.get('iterations') and '<p>DRC 迭代收敛：' + ' → '.join(f"{it['width_mil']:g}mil / {it['drc_count']}项" for it in wb['iterations']) + '</p>' or ''}
 <h2>CLI 复验与门禁</h2>
 <p>原生 DRC：<b>{html.escape(drc_text)}</b><br>写回门禁：{html.escape(gate)}</p>
 {wb.get('output_file') and '<p>隔离副本：<code>' + html.escape(wb['output_file']) + '</code></p>' or ''}
-<div class="note"><b>诚实边界</b>：IPC-2221 为保守经验公式，建议线宽是保守上界，未计入铜皮散热、多负载并联分流与过孔载流；不能当作「照抄即可」的量产结论，也不替代 EDA DRC/ERC 与热仿真。</div>
+{strategies_html}
+<div class="note"><b>诚实边界</b>：IPC-2221 为保守静态经验公式；多负载电流按生成树守恒分配，未指定时用均分假设；过孔按典型镀铜壁估算；POUR 实际填充宽度需 EDA 重算，未折算为虚假温升折减。本结果不替代 EDA DRC/ERC、热仿真与实板测试。</div>
 <h2>求解假设</h2><ul>{li(result.assumptions)}</ul>
 {result.warnings and '<h2>提示</h2><ul class="bad">' + li(result.warnings) + '</ul>' or ''}
 </div></div></div></body></html>"""

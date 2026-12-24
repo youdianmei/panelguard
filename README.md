@@ -1,100 +1,109 @@
-# PanelGuard · 板级载流温升与工艺约束快速求解器
+# PanelGuard · 板级电流场求解与 DRC 约束改版闭环
 
 #嘉立创EDA AI生态热身赛
 
-> **不只是「线宽够不够」，而是算出「多少度、哪里最热、能加到多宽、DRC 会不会炸」。**
+> **不只是「线宽够不够」，而是算出「多少度、哪里最热、能加到多宽、回流过孔打在哪、DRC 会不会炸」。**
 
-参赛赛道：**工具生态赛道**（EDA 插件 / CLI·SDK·MCP / CI 脚本 / 转换器；不强制接入大模型）。
-以嘉立创 EDA 专业版 CLI 与 `.eprj3` 工程文件为起点，面向真实电源/大电流走线场景，提供**确定性物理近似求解 + 原生 DRC 约束闭环**。
+参赛赛道：**工具生态赛道**（CLI / SDK / MCP / CI 脚本），并接入本地开源模型做**策略决策**。
+以嘉立创 EDA 专业版 4.1.140 CLI 与 `.eprj3` 工程文件为唯一真实数据来源，提供**多负载树状电流场求解 + 参考平面回流分析 + 原生 DRC 门禁改版闭环 + 模型驱动决策**。
 
 ## 解决什么真实问题
 
-开源硬件和自研板上，电源路径烧线、走线发烫、改版时凭经验加宽结果撞到隔壁线导致 DRC 爆红，是新手和资深工程师都会踩的坑。现有大量工具只做「规则检查 / 验收 / 契约」，回答的是**有没有违例**；PanelGuard 回答的是另一类问题：
+电源路径烧线、凭经验加宽撞到隔壁线导致原生 DRC 爆红、改完线宽忘了重铺铜导致假违规、换层过孔附近没有回流过孔——这些是真实改版中反复出现的问题。市面大量工具只回答「有没有违例」，PanelGuard 回答的是：
 
-- 给定 `VBAT = 3 A`，从真实焊盘到真实焊盘的电流路径是哪几段、总电阻多少、逐段温升多少度？
-- 瓶颈段按 IPC-2221 要加宽到多少 mil 才能压到 10 ℃？
-- 按同层异网铜的真实几何间距，最多能加宽到多少？
-- 把加宽方案写进**完整工程的隔离副本**，跑嘉立创 EDA 原生 DRC，会不会新增违规？若会，按 DRC 反馈折减并给出「可制造线宽 + 对应温升」，**不把过不了 DRC 的方案包装成可用结论**。
+- 给定 `VBAT = 3 A`，从真实电源入口焊盘到全部负载焊盘的最小电阻供电树怎么走？各段按电流守恒分到几安培、压降多少、逐段温升多少度？
+- 瓶颈段按 IPC-2221 要加宽到多少 mil 才能压到 10 ℃？重建铺铜后原生 DRC 允许的最大可制造线宽是多少？达不到目标时最大安全电流是多少？
+- 非 GND 换层过孔附近有没有 GND 缝合过孔？没有的话，缝合过孔该打在哪几个具体坐标，写回后原生 DRC 是否仍为 0？
+- 模型在引擎已验证的候选策略中做选择，输出结构化改版决策；任何与数值矛盾、臆造电流、把未达标说成可用的输出，确定性验收器直接判失败。
 
-电流必须由用户显式给出（`--amps`），**绝不猜测**；所有几何、铜厚、焊盘坐标、DRC 结果全部来自真实工程与官方 CLI，不使用预设假结果。
+电流必须由用户显式给出（`--amps`），**绝不猜测**；未指定各负载电流时按均分假设并显式声明，可用 `--load-map` 给真实分配。
 
 ## 快速开始
 
-前置：Python 3.10+，嘉立创 EDA 专业版 4.1.140+（仅焊盘坐标校准与原生 DRC 需要；纯静态求解只用标准库）。
+前置：Python 3.10+，嘉立创 EDA 专业版 4.1.140+（焊盘坐标校准、铺铜重建与原生 DRC 需要；静态求解只用标准库）。
 
 ```bash
 # 1. 拉取 11 个公开真实 .eprj3 基准工程
 python benchmarks/fetch_benchmarks.py
 
-# 2. 先探查：这个工程有哪些板、哪些网络、走线多少（不需要猜 --net / --board）
+# 2. 先探查：板、网络、走线数；--cli 读出精确位号:引脚与板坐标
 python -m panelguard.inspect "<工程>.eprj3"
-python -m panelguard.inspect "<工程>.eprj3" --net VBAT --cli   # 由 CLI 读出该网络精确位号:引脚与板坐标
+python -m panelguard.inspect "<工程>.eprj3" --net VBAT --cli
 
-# 3. 完整闭环：CLI 焊盘校准 → 载流温升求解 → 间距约束 → 写回隔离副本 → 原生 DRC 复验 → HTML 报告
+# 3. 完整闭环：多负载树求解 → 重建铺铜 + 二分 DRC 门禁 → 改版策略 → HTML 报告
 python -m panelguard \
   "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" \
-  --board 6c5a30410389ff37 --net VBAT --amps 3 --out solver_out
+  --board 6c5a30410389ff37 --net VBAT --amps 3 --source J1:1 --out solver_out
 
-# 4. 快速离线模式（无客户端也能跑，源/汇按走线端点估计）
-python -m panelguard "<工程>.eprj3" --net VBAT --amps 3 --no-cli
+# 4. 换层回流分析与缝合过孔坐标建议（可写回隔离副本过原生 DRC）
+python -m panelguard.return_path \
+  "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" \
+  --board 6c5a30410389ff37 --out solver_out
 
-# 5. 可选：本地模型解读求解结果（模型不做物理计算，输出需过确定性验收）
+# 5. 本地模型在已验候选策略中做改版决策（结构化 JSON + 确定性验收）
 python -m panelguard.ai_advisor solver_out/run.json --model qwen3:8b
+
+# 6. 快速离线模式（无客户端也能跑，按走线端点估计）
+python -m panelguard "<工程>.eprj3" --net VBAT --amps 3 --no-cli
 ```
 
-可选参数：`--source U1:1 --sink J1:1`（CLI 校准后按真实位号:引脚精确指定）、`--target-dt 10`（目标温升 ℃）、`--no-writeback`（只求解不改文件）。
+常用参数：`--source J1:1 --sinks C1:2,U1:1,U1:3`、`--load-map C1:2=1,U1:1=1,U1:3=1`、`--target-dt 10`、`--single-path`（回退旧单路径模型）、`--no-writeback`。
 
-输出：`solver_out/载流温升报告.html`（自包含板级 SVG 温升图 + 逐段明细 + DRC 迭代记录）、`solver_out/run.json`（机器可读结果）、`solver_out/<板>.epcb2`（隔离副本，原工程零改动）。
+输出：`solver_out/载流温升报告.html`（板级 SVG 温升图 + 逐段电流/压降明细 + 多负载树 + 过孔载流 + 铺铜/参考平面元信息 + 缝合过孔坐标 + 改版策略清单 + DRC 二分收敛记录）、`solver_out/run.json`、`solver_out/<板>.epcb2`（隔离副本，原工程零改动）。
 
-## 真实工程实测：`Enter-tainer/gps_tracker` v1
+## 真实工程实测
+
+### 1. `Enter-tainer/gps_tracker` v1 · `VBAT = 3 A`
 
 | 环节 | 实测结果 |
 |---|---|
-| CLI 焊盘校准 | `open --headless` → `openDocument(pcbUuid)` → `getAllPinsByPrimitiveId`，读出 **148/148** 精确 `位号:引脚 + 板坐标 + 网络**（如 `U1:1 / J1:1 / M1:2`）；未自行推算焊盘变换 |
-| 原生 DRC 基线 | `pcb_Drc.checkDetailed` → `state=passed, totalCount=0` |
-| 铜厚 | `LAYER_PHYS` 解析 `Outer layer thickness 1oz`，非假设 |
-| `VBAT = 1 A` | `U1:1 → J1:1`，13 段、总电阻 9.58 mΩ、最高温升 8.81 ℃（低于 10 ℃ 目标） |
-| `VBAT = 3 A` | 同路径总电阻 9.58 mΩ、最高温升 40.08 ℃；瓶颈段 20 mil，IPC-2221 建议 **197.0 mil** 才能压到 10 ℃ |
-| 热力学建议直接写回 | 原生 DRC **19 项 Safe Spacing 违规** → 门禁拦截 |
-| 静态间距折算（31.26 mil） | 原生 DRC **4 项违规** |
-| DRC 反馈迭代折减（31.26 → 21.20 mil） | 仍剩 1 项与 SMD Pad 间距差 0.25 mil + 2 项 L2 `No Connection`，**未收敛** |
+| CLI 焊盘校准 | `open --headless` → 工程树就绪轮询 → `openDocument(pcbUuid)` → `getAllPinsByPrimitiveId`，读出 **148/148** 精确 `位号:引脚 + 板坐标 + 网络` |
+| 原生 DRC 基线 | `state=passed, totalCount=0`；`LAYER_PHYS` 实测 1 oz 铜厚、62.4 mil 板厚、4 个 GND POUR（L1×3、L2×1） |
+| 多负载供电树 | `J1:1` 为电流源 → `C1:2 / U1:1 / U1:3` 三个负载，均分 1 A/路（显式假设）；旧单路径模型把全部 3 A 压在 `U1:1` 的 20 mil 细颈上属于瓶颈误判 |
+| 真实瓶颈 | 30 mil 干线 `449963ae14084738` 承载 3 A，总电阻 9.576 mΩ、最高温升 **31.34 ℃**，IPC-2221 建议 **197.05 mil** |
+| 关键 EDA 实践 ① | 修改 line width 后必须保留原文件行尾/末尾换行状态，否则 EDA 误报 2 项 L2 `No Connection` |
+| 关键 EDA 实践 ② | 铺铜填充 `POURED` 是旧几何，必须先 `rebuildAllCopperRegions()` 再 DRC；197.05 mil 直写触发 **12 项** Safe Spacing |
+| 二分 DRC 门禁收敛 | 9 次二分后得到 **82.85 mil / 原生 DRC 0 违规**，最高温升降至 **16.92 ℃**（降幅 46%）；该布局下 10 ℃ 目标的最大安全电流 **2.049 A** |
+| 改版策略清单 | `adaptive_widen`（可采用，0-DRC）、`derate_current`（可采用，≤2.049 A）、`parallel_copper_or_layout_rework`（需人工改版、不可直接采用，附真实阻挡对象与坐标） |
+| 换层回流 | 58 个 GND 缝合过孔、14 个非 GND 换层过孔，25 mil 内均缺 GND 回流过孔；给出避障坐标，写回 5 个缝合过孔后 `format validate` 不增错误、原生 DRC **passed / 0** |
 
-**诚实结论**：这块板在现有布局下，**无法靠单纯加宽这一瓶颈段同时满足 10 ℃ 与原生 DRC**。正确工程对策是调整布局、增加并联铜/过孔或降低电流。工具给出这个结论并拒绝把未过 DRC 的副本标为「可直接采用」——这正是闭环校验的价值，而不是输出一张好看的报告。
+**诚实结论**：这块板在现有布局下，单纯加宽单段最多到 82.85 mil（16.92 ℃ / 3 A），无法靠加宽单独达到 10 ℃；正确对策是降流至 2.049 A 以下，或做并联铜/改布局。工具给出可执行策略并拒绝把未达标副本标成可直接采用。
 
-### 第二块真实板验证：BREATH-555（VBUS 0.5 A）
+### 2. `BREATH-555` · `VBUS = 0.5 A`
 
-按上面同一条命令直接试用，无需任何预设参数：`python -m panelguard.inspect .../BREATH-555.eprj3 --net VBUS --cli` 读出 89 个精确焊盘；求解得 `R5:1 → USB1:B4A9` 13 段、70.233 mΩ、最高温升 5.16 ℃（低于 10 ℃ 目标，无需改版）；铜厚未标明则显式警告「按 1 oz 假设」；作者工程自带 1 项原生 `Netlist Error` 也如实转述，不掩盖。
+同一条命令直接试用，无需预设参数：CLI 读出 89 个精确焊盘；多负载树 `C1:1` → 6 个负载均分 0.25 A/路，总电阻 50.044 mΩ、最高温升 **1.98 ℃**（低于 10 ℃ 目标，无需改版）；铜厚未标明则显式警告「按 1 oz 假设」；作者工程自带的 1 项原生 `Netlist Error` 如实转述。
 
 ### 11 个真实工程适配性
 
-- 5 块有电源走线的板全部求解成功（1 A 下总电阻 37–169 mΩ、最高温升 5.8–20.5 ℃）；
-- 4 个纯原理图工程诚实报「没有 PCB 文档」；空 PCB 报「无走线」；
-- `BREATH-555` 的 GND 走线不连通时报「走线不连通，可能未布线或被分割」，不崩溃、不编造；
-- 同一网络被铜皮/元件引脚分成多个连续走线分量时，明确报告分量数，只在同一连续铜内求解，不臆造跨分量连接。
+5 块有电源走线的板全部求解成功；4 个纯原理图工程诚实报「没有 PCB 文档」；空 PCB 报「无走线」；不连通网络报「走线不连通，可能未布线或被分割」；走线分属多个不相连分量时明确报告分量数，不臆造跨分量连接。
 
 ## 架构与能力
 
 | 模块 | 职责 |
 |---|---|
-| `panelguard/eprj3.py` / `model.py` | `.eprj3`（JSON 索引）+ `pcb/*.epcb2` / `sch/*/*.esch2` V3 日志解析；最终一致性（ticket 大者胜、client 小者胜、原子删除）；按 `.eprj3` 的 `profile.boards` 严格板级隔离；`PAD_NET` 精确关联 |
-| `panelguard/solver.py` | 几何建模、最小电阻路径（Dijkstra）、IPC-2221 逐段温升与反解、静态间距上限估算、按记录 id 精确写回隔离副本、DRC 反馈迭代收敛、CLI `format validate` 复验 |
-| `panelguard/cli_bridge.py` | `open --headless` → 工程树就绪轮询 → `openDocument` 激活画布 → `getAllPinsByPrimitiveId` 精确焊盘板坐标 + `pcb_Drc.checkDetailed` 原生 DRC |
-| `panelguard/thermal_report.py` | 自包含 HTML：板级 SVG 温升路径图（按温升着色、源/汇/瓶颈标注）、逐段明细、热目标 vs 工艺约束、DRC 迭代记录 |
-| `panelguard/inspect.py` / `__main__.py` | 探查入口（列出板、网络、焊盘）与统一主入口 `python -m panelguard` |
-| `panelguard/ai_advisor.py` | 本地模型解读层：只喂求解器已核验证据，模型不参与物理计算；输出经 5 项确定性验收（数值一致、不臆造电流、未收敛诚实标注、达标方向正确、给出可执行建议） |
-| `panelguard/engine.py` / `checks/` / `newbie.py` | 早期复刻体检底座（BOM/网络/制造参数五项能力）仍保留并可运行，作为工程信息抽取与下游输出 |
+| `panelguard/eprj3.py` / `model.py` | `.eprj3`（JSON 索引）+ `pcb/*.epcb2` / `sch/*/*.esch2` V3 日志解析；最终一致性（ticket/client）；按 `profile.boards` 严格板级隔离；`PAD_NET` 精确关联 |
+| `panelguard/physics.py` | 多负载最小电阻供电树 + 电流守恒分配、过孔孔壁电阻（ρL/πdt）与 IPC-2221 等效截面温升、POUR/参考平面元信息统计、板厚解析 |
+| `panelguard/solver.py` | 几何建模、单路径回退模型、报告编排、CLI 主入口；按记录 id 精确写回且保留原始行尾 |
+| `panelguard/remediation.py` | 重建铺铜 + 二分搜索「原生 DRC = 0」最大可制造线宽、可达温升、0-DRC 最大安全电流、多策略清单 |
+| `panelguard/return_path.py` | 换层过孔回流连续性分析、缝合过孔避障坐标建议、插入式写回（避开 EOF 解析器坑）+ 原生 DRC 门禁 |
+| `panelguard/cli_bridge.py` | `open --headless` → 工程树就绪轮询 → `openDocument` → `getAllPinsByPrimitiveId` 精确焊盘坐标；`pcb_PrimitivePour.rebuildAllCopperRegions()` + `pcb_Drc.checkDetailed`；瞬态错误自动重试 |
+| `panelguard/thermal_report.py` | 自包含 HTML：SVG 温升图、逐段电流/压降/温升、多负载树、过孔载流、铺铜/回流分析、改版策略与 DRC 收敛记录 |
+| `panelguard/ai_advisor.py` | 模型驱动决策层：模型在引擎已验候选策略中输出结构化 JSON，确定性验收器检查策略合法性、数值一致、不臆造电流、未达标诚实标注 |
+| `panelguard/inspect.py` / `__main__.py` | 探查入口与统一主入口 `python -m panelguard` |
+| `panelguard/engine.py` / `checks/` / `newbie.py` | 早期复刻体检底座（BOM/网络/制造参数五项能力）仍保留并可运行 |
 
 ## 安装与测试
 
 ```bash
 python -m pip install -e .          # 可选，注册 panelguard 命令
 python -m unittest discover -s tests -v
-python benchmarks/run_benchmark.py  # 11 工程 / 64 条复刻体检真值基准（底座回归）
+python benchmarks/run_benchmark.py  # 11 工程 / 64 条底座真值基准
+python benchmarks/model_compatibility.py  # 模型兼容性实测
 ```
 
-## 模型接入与兼容性实测（本地 Ollama，无需 API key）
+## 模型驱动与兼容性实测（本地 Ollama，无需 API key）
 
-模型**只负责解读**求解器给出的确定性证据，不计算电流、电阻、温升与 DRC；输出若与数值矛盾、臆造电流、把未收敛副本说成可直接采用，确定性验收器直接判不通过。
+引擎先用真实工程与原生 DRC 验出候选策略，模型只做策略选择与工程判断，输出必须是合法 JSON；验收器检查策略是否在候选集中、关键数值是否一致、是否臆造电流、未达标时是否诚实标注。实测中 `gemma3:4b` 把 1.98 ℃ 说成「远高于目标 10 ℃」、把未过 DRC 的 197.05 mil 说成「0 违规」，被验收器直接拦截。
 
 同一作品版本、同一组 2 个真实工程样例（`benchmarks/fixtures/`）实测记录见 `benchmarks/model_compatibility.json`：
 
@@ -102,35 +111,34 @@ python benchmarks/run_benchmark.py  # 11 工程 / 64 条复刻体检真值基准
 |---|---|---|
 | 阿里巴巴 · 通义千问 `qwen3:8b` | **2/2 通过** | 计入兼容性实测通过厂商 |
 | Meta `llama3.1:8b` | **2/2 通过** | 计入兼容性实测通过厂商 |
+| Google `gemma3:4b` | 0/2 通过 | 温升方向与 DRC 结论均与证据矛盾，**不计入** |
 | 阿里巴巴 · 通义千问 `qwen2.5vl:3b` | 1/2 通过 | 漏报给定电流，**不计入** |
 
 复现：`python benchmarks/model_compatibility.py`（自动测试本机全部 Ollama 模型；无模型时可用 `--check-only` 校验样例与验收器）。当前实测通过 **2 家厂商**（Qwen、Meta），同一家厂商只计一次；未虚报其他厂商。
 
-### 可运行测试案例与预期结果（共 48 个）
+### 可运行测试案例与预期结果（共 57 个）
 
 | 案例 | 命令 | 预期结果 |
 |---|---|---|
-| 1 · 物理公式 | `python -m unittest tests.test_solver.TestThermalSolver.test_1_ipc2221_formula_and_inverse -v` | 温升随线宽增大而下降、内层高于外层；反解线宽回代目标温升误差 < 1e-6 |
-| 2 · 真板路径求解 | `python -m unittest tests.test_solver.TestThermalSolver.test_2_real_board_power_paths -v` | VBAT 1A / 3.3V_AON 0.3A / 3.3V_SW 1A 均定位瓶颈段，电阻与温升为正且合理 |
-| 3 · 写回与门禁 | `python -m unittest tests.test_solver.TestThermalSolver.test_3_writeback_and_cli_gate -v` | 仅 1 行 `width` 改变、其余逐字节一致；CLI `format validate` 问题数不增加 |
-| 4 · 端到端与 HTML | `python -m unittest tests.test_solver.TestThermalSolver.test_4_end_to_end_cli_gate_output -v` | 生成 `载流温升报告.html` 与隔离副本，含「热目标与工艺约束」 |
-| 5 · 间距与 DRC 反馈 | `python -m unittest tests.test_solver.TestThermalSolver.test_5_static_spacing_and_drc_guidance -v` | 静态安全上限小于热力学建议；按 DRC 违规量折减线宽 |
-| 6 · CLI 真机校准 | `python -m unittest tests.test_solver.TestCliBridge -v` | 148 个精确焊盘、原生 DRC passed/0；`U1:1 → J1:1` 精确求解 |
-| 7 · 模型解读验收 | `python -m unittest tests.test_ai_advisor -v`；`PANELGUARD_TEST_MODEL=qwen3:8b python -m unittest tests.test_ai_advisor -v` | 验收器拦截臆造电流、夸大承诺、未收敛误标、达标方向说反；设环境变量后真机调用本地 Qwen3 并全过 |
-| 8 · 底座回归 | `python -m unittest discover -s tests -v` | 48 个测试全部 OK（35 个底座 + 7 个求解器 + 6 个模型解读/探查） |
+| 1 · 物理公式 | `python -m unittest tests.test_physics_and_return.TestPhysicsFormulas -v` | 过孔电阻/温升随孔径增大而下降；最大安全电流反解回代目标温升误差 < 1e-6；写回保留 CRLF 与末尾换行状态 |
+| 2 · 多负载树 | `python -m unittest tests.test_physics_and_return.TestRealBoardPhysics.test_2_multi_load_tree_distribution -v` | GPS v1 VBAT 3A 均分 3 路、总电流守恒、瓶颈为 30 mil 干线 3A；`load_map` 与均分一致时结果一致，非法分配报错 |
+| 3 · 回流与缝合过孔 | `python -m unittest tests.test_physics_and_return -v` | 58 个 GND 过孔 / 14 个换层过孔；新 VIA 插入已有 VIA 之间而非 EOF；隔离副本原生 DRC passed/0 |
+| 4 · 模型驱动决策 | `python -m unittest tests.test_ai_advisor -v`；`PANELGUARD_TEST_MODEL=qwen3:8b python -m unittest tests.test_ai_advisor -v` | 验收器拦截非法 JSON、不存在的策略、臆造电流、夸大承诺、未达标误标；设环境变量后真机调用本地 Qwen3 全过 |
+| 5 · 求解器与底座回归 | `python -m unittest discover -s tests -v` | 57 个测试全部 OK（含 35 个底座、8 个求解器、9 个模型/探查、5 个物理与回流） |
 
 ## 诚实边界
 
-- IPC-2221 是**保守经验公式**，求解器是静态近似：未做多负载并联分流、过孔载流、铜皮散热与热仿真；建议线宽是保守上界，不是「照抄即可」的量产结论。
-- 电流必须由用户给出；未指定源/汇时按最大连续走线分量内最远焊盘对估计，并在报告假设中逐条写明。
-- DRC 未收敛时，隔离副本**不是可直接采用的改版文件**；工具明确标注门禁失败和剩余违规，不隐藏、不粉饰。
+- IPC-2221 是**保守经验公式**，求解器为静态近似：多负载默认均分（可 `--load-map` 指定真实值）；过孔按典型 1 mil 镀铜壁与 LAYER_PHYS 板厚估算；POUR 实际填充宽度需 EDA 重算，仅做元信息统计与保守提示，**不折算虚假的铜皮散热收益**；不做阻抗/EMI 场仿真，不判定参考平面被走线割裂。
+- 换层回流分析以「非 GND 换层过孔 25 mil 内是否有 GND 缝合过孔」为工程判据，给出避障坐标并以原生 DRC 门禁复验，不等同于 SI/EMI 达标。
+- 电流必须由用户给出；未指定源/汇时在最大连续走线分量内自动选取，并在报告假设中逐条写明。
+- 改版隔离副本只有在重建铺铜 + 原生 DRC 0 违规时才标为「可采用」；未达标时明确给出降流上限与改布局方向，不隐藏、不粉饰。
 - 本工具不替代嘉立创 EDA 的 DRC/ERC、工厂审核与实板热测试；不查询立创商城实时库存与价格。
-- 基准工程的 64/64 真值属于早期复刻体检底座的水平，不代表任意新工程泛化 100%；求解器以 11 工程实测 + 真机 CLI 校准为验收依据。
+- 64/64 真值属于早期复刻体检底座的水平，不代表任意新工程泛化 100%；求解器以 11 工程实测 + 真机 CLI 校准为验收依据。
 
 ## 参赛信息
 
 - 赛道：工具生态赛道
 - 话题：`#嘉立创EDA AI生态热身赛`
-- 接入模型厂商（已实测）：阿里巴巴 · 通义千问 `qwen3:8b`（本地 Ollama，2/2 样例通过）
+- 接入模型厂商（已实测）：阿里巴巴 · 通义千问 `qwen3:8b`、Meta `llama3.1:8b`（本地 Ollama，各 2/2 样例通过）
 - 开源协议：Apache-2.0
 - 立项与提交文案见 `demo/SUBMISSION.md`，验收表见 `ACCEPTANCE.md`

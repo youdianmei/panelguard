@@ -521,11 +521,17 @@ def max_safe_width(geo: BoardGeometry, seg: SegmentResult, net: str,
 
 
 def patch_widths(source_text: str, fixes: Dict[str, float]) -> Tuple[str, List[str]]:
-    """按记录 id 精确替换 LINE 的 width 字段；仅改动匹配行内的 width，其余字节不变。"""
-    out_lines = source_text.splitlines()
+    """按记录 id 精确替换 LINE 的 width 字段；仅改动匹配行内的 width，其余字节不变。
+
+    必须保留原始行尾与「文件末尾是否有换行」：实测证明额外补一个末尾换行会让
+    EDA 原生 DRC 误报 2 项与本改动无关的 L2 No Connection，属于写回器引入的伪违规。
+    """
+    out_lines = source_text.splitlines(keepends=True)
     changed: List[str] = []
     remaining = dict(fixes)
-    for idx, line in enumerate(out_lines):
+    for idx, raw in enumerate(out_lines):
+        line = raw.rstrip("\r\n")
+        eol = raw[len(line):]
         rec = _parse_record(line)
         if not rec or rec[0] != "LINE":
             continue
@@ -537,12 +543,12 @@ def patch_widths(source_text: str, fixes: Dict[str, float]) -> Tuple[str, List[s
         new_line = re.sub(r'"width":\s*[0-9.eE+-]+', f'"width":{remaining[rid]:.4f}', line, count=1)
         if new_line == line:
             return source_text, [f"记录 {rid} 未发生有效变更"]
-        out_lines[idx] = new_line
+        out_lines[idx] = new_line + eol
         changed.append(rid)
         del remaining[rid]
     if remaining:
         return source_text, [f"找不到 LINE 记录：{', '.join(remaining)}"]
-    return "\n".join(out_lines) + "\n", changed
+    return "".join(out_lines), changed
 
 
 def detect_cli_exe() -> str:
@@ -636,11 +642,14 @@ def _copy_project_tree(project_path: str, dst_root: str) -> str:
 
 
 def verify_writeback_drc(project_path: str, board_uuid: str, patched_source_path: str,
-                         exe: str = "") -> Dict:
-    """在完整工程隔离副本上替换 .epcb2 并运行原生 DRC，验证不新增违规。"""
+                         exe: str = "", rebuild_pour: bool = True) -> Dict:
+    """在完整工程隔离副本上替换 .epcb2 并运行原生 DRC，验证不新增违规。
+
+    默认先重建铺铜（rebuildAllCopperRegions），避免旧 POURED 填充造成伪违规。
+    """
     import shutil
     import tempfile
-    from .cli_bridge import probe_board
+    from .cli_bridge import drc_with_repour, probe_board
     root = os.path.dirname(os.path.abspath(project_path))
     original_src = find_pcb_source(project_path, board_uuid)
     if not original_src:
@@ -656,6 +665,9 @@ def verify_writeback_drc(project_path: str, board_uuid: str, patched_source_path
         patched_copy = os.path.join(tmp, rel_src)
         with open(patched_copy, "w", encoding="utf-8", newline="") as f:
             f.write(content)
+        if rebuild_pour:
+            probed = drc_with_repour(copy_eprj, board_uuid, exe=exe)
+            return {"available": probed.get("available", False), "drc": probed, "error": probed.get("error")}
         probed = probe_board(copy_eprj, board_uuid, with_drc=True, exe=exe)
         return {
             "available": probed.get("available", False),
@@ -684,11 +696,48 @@ def drc_guided_width(current_width: float, drc: Dict, record_id: str,
     return max(1.0, current_width - 2.0 * max(deltas))
 
 
+def _network_as_path_result(flow):
+    """把多负载树结果适配成报告渲染器所需的 PathResult 形态（不丢字段）。"""
+    from .solver import PathResult, SegmentResult
+    segs = [SegmentResult(
+        record_id=s.record_id, line_no=s.line_no, layer=s.layer,
+        width_mil=s.width_mil, length_mil=s.length_mil,
+        resistance_mohm=s.resistance_mohm, current_a=s.current_a,
+        delta_t_c=s.delta_t_c, recommended_width_mil=s.recommended_width_mil,
+        x1=s.x1, y1=s.y1, x2=s.x2, y2=s.y2,
+    ) for s in flow.segments]
+    first = flow.segments[0] if flow.segments else None
+    src_xy = (first.x1, first.y1) if first else (0.0, 0.0)
+    sink_xy = (first.x2, first.y2) if first else (0.0, 0.0)
+    bn = flow.bottleneck
+    bn_seg = SegmentResult(
+        record_id=bn.record_id, line_no=bn.line_no, layer=bn.layer,
+        width_mil=bn.width_mil, length_mil=bn.length_mil,
+        resistance_mohm=bn.resistance_mohm, current_a=bn.current_a,
+        delta_t_c=bn.delta_t_c, recommended_width_mil=bn.recommended_width_mil,
+        x1=bn.x1, y1=bn.y1, x2=bn.x2, y2=bn.y2,
+    ) if bn else None
+    return PathResult(
+        board=flow.board, net=flow.net, amps=flow.amps,
+        source_label=flow.source_label, sink_label="、".join(flow.sink_labels),
+        source_xy=src_xy, sink_xy=sink_xy,
+        copper_oz=flow.copper_oz, copper_oz_assumed=flow.copper_oz_assumed,
+        external_layers=all(layer in (1, 2) for layer in (s.layer for s in segs)),
+        segments=segs, total_resistance_mohm=flow.total_resistance_mohm,
+        max_delta_t_c=flow.max_delta_t_c, bottleneck=bn_seg,
+        target_delta_t_c=flow.target_delta_t_c,
+        assumptions=flow.assumptions, warnings=flow.warnings,
+    )
+
+
 def run_case(project_path: str, spec: CurrentSpec, out_dir: str = "solver_out",
              board_uuid: Optional[str] = None, target_delta_t: float = 10.0,
              writeback: bool = True, use_cli: bool = True,
-             cli_drc_verify: bool = True) -> Dict:
-    """端到端：CLI 焊盘校准 → 求解 → 写回隔离副本 → format validate + 原生 DRC 复验 → HTML 报告。"""
+             cli_drc_verify: bool = True, multi_load: bool = True,
+             sinks: Optional[List[str]] = None,
+             load_map: Optional[Dict[str, float]] = None,
+             rebuild_pour: bool = True) -> Dict:
+    """端到端：CLI 焊盘校准 → 多负载树/单路径求解 → DRC 门禁改版 → HTML 报告。"""
     from .cli_bridge import probe_board
     from .thermal_report import render_thermal_report
 
@@ -700,10 +749,29 @@ def run_case(project_path: str, spec: CurrentSpec, out_dir: str = "solver_out",
         if probed.get("available"):
             cli_pads = probed.get("pads") or None
             cli_drc = probed.get("drc")
-    result = solve_path(geo, spec, target_delta_t, cli_pads=cli_pads)
-    payload = result.to_dict()
+
+    flow = None
+    if multi_load and cli_pads:
+        from .physics import solve_network
+        try:
+            flow = solve_network(
+                geo, spec.net, spec.amps, source=spec.source, sinks=sinks,
+                load_map=load_map, target_delta_t=target_delta_t, cli_pads=cli_pads,
+            )
+        except ValueError:
+            flow = None  # 回退到单路径模式，由 solve_path 给出明确错误
+    if flow is not None:
+        result = _network_as_path_result(flow)
+        payload = flow.to_dict()
+        payload["sink"] = "、".join(flow.sink_labels)
+        payload["max_voltage_drop_mv"] = flow.max_voltage_drop_mv
+    else:
+        result = solve_path(geo, spec, target_delta_t, cli_pads=cli_pads)
+        payload = result.to_dict()
     payload["cli_drc"] = cli_drc
     payload["cli_pads_count"] = len(cli_pads or [])
+    from .return_path import analyze_return_paths
+    payload["return_path"] = analyze_return_paths(geo)
     if not geo.source_path:
         payload["validation"] = {"available": False, "error": "未找到该 PCB 的 .epcb2 源文件"}
         return payload
@@ -712,6 +780,29 @@ def run_case(project_path: str, spec: CurrentSpec, out_dir: str = "solver_out",
     base = validate_with_cli(geo.source_path)
     payload["source_file"] = geo.source_path
     payload["baseline_validation"] = base.get("summary", {"error": None, "warning": None})
+
+    # 优先走「重建铺铜 + 二分自适应加宽 + 原生 DRC 门禁」的新闭环
+    if (flow is not None and writeback and result.bottleneck
+            and result.bottleneck.delta_t_c > target_delta_t
+            and use_cli and cli_drc_verify and rebuild_pour):
+        from .remediation import adaptive_widen, build_strategies
+        extend = all(layer in (1, 2) for layer in geo.copper_layers)
+        widen = adaptive_widen(
+            project_path, geo.doc.uuid, geo, result.bottleneck.record_id,
+            result.bottleneck.width_mil, result.bottleneck.current_a,
+            result.bottleneck.recommended_width_mil, target_delta_t,
+            out_dir=out_dir, external=extend,
+        )
+        payload["writeback"] = widen
+        payload["strategies"] = build_strategies(widen, target_delta_t,
+                                                 geo.copper_mil, extend)
+        os.makedirs(out_dir, exist_ok=True)
+        report_path = os.path.join(out_dir, "载流温升报告.html")
+        with open(report_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(render_thermal_report(geo, result, payload))
+        payload["report_html"] = report_path
+        return payload
+
     if writeback and result.bottleneck and result.bottleneck.delta_t_c > target_delta_t:
         thermal_width = result.bottleneck.recommended_width_mil
         safe_width = max_safe_width(geo, result.bottleneck, result.net)
@@ -792,13 +883,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--no-writeback", action="store_true", help="只求解，不生成加宽后的隔离副本")
     ap.add_argument("--no-cli", action="store_true", help="不启用 CLI 焊盘校准与原生 DRC（快速离线模式）")
     ap.add_argument("--no-cli-drc", action="store_true", help="跳过写回副本的原生 DRC 复验")
+    ap.add_argument("--sinks", help="多负载树模式：逗号分隔的负载焊盘，如 C1:2,U1:1,U1:3；缺省取同分量全部焊盘")
+    ap.add_argument("--load-map", help="多负载树模式：各负载电流，如 C1:2=1,U1:1=1,U1:3=1（之和须等于 --amps）")
+    ap.add_argument("--single-path", action="store_true", help="使用旧的单源单汇最小电阻路径模型（默认多负载树）")
+    ap.add_argument("--no-rebuild-pour", action="store_true", help="DRC 前不重建铺铜（不推荐，会产生旧铜皮伪违规）")
     args = ap.parse_args(argv)
     try:
+        sinks = [x.strip() for x in args.sinks.split(",") if x.strip()] if args.sinks else None
+        load_map = None
+        if args.load_map:
+            load_map = {}
+            for item in args.load_map.split(","):
+                k, v = item.split("=", 1)
+                load_map[k.strip()] = float(v)
         payload = run_case(
             args.project, CurrentSpec(args.net, args.amps, args.source, args.sink),
             out_dir=args.out, board_uuid=args.board, target_delta_t=args.target_dt,
             writeback=not args.no_writeback, use_cli=not args.no_cli,
-            cli_drc_verify=not args.no_cli_drc,
+            cli_drc_verify=not args.no_cli_drc, multi_load=not args.single_path,
+            sinks=sinks, load_map=load_map, rebuild_pour=not args.no_rebuild_pour,
         )
     except (ValueError, OSError) as e:
         print(f"[错误] {e}", file=__import__("sys").stderr)
