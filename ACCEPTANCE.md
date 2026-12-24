@@ -14,7 +14,7 @@
 | A10 | **重建铺铜 + 二分搜索「原生 DRC = 0」最大可制造线宽** + `format validate` 复验；未达标给出 0-DRC 最大安全电流与基于真实阻挡对象的改版方向 | `remediation.adaptive_widen`；GPS v1 真板：197.05 mil → 12 项违规，二分 9 次收敛至 **82.85 mil / DRC 0**、16.92 ℃、最大安全电流 **2.049 A** | 已通过 |
 | A11 | 换层回流连续性分析与缝合过孔坐标建议：从 POUR 元信息识别 GND 参考层，按真实过孔坐标判缺失并避障给坐标，插入已有 VIA 之间写回过原生 DRC | `test_3_return_path_analysis_and_writeback_shape`、`test_4_real_drc_gate_for_stitching_vias`；GPS v1：58 GND 过孔 / 14 换层过孔，写回 5 个缝合过孔后 DRC `passed / 0` | 已通过 |
 | A12 | 自包含可视化 HTML：板级 SVG 温升图、逐段电流/压降/温升、多负载树、过孔载流、铺铜/回流分析、改版策略清单与 DRC 二分收敛记录 | `thermal_report.py`；`TestThermalSolver.test_4` 校验报告内容 | 已通过 |
-| A13 | 11 个真实工程适配性：5 块有电源走线的板求解成功；4 个纯原理图、空 PCB、走线不连通均诚实拒绝编造 | `solver.py` 11 工程实测；`BREATH-555` VBUS 0.5 A 多负载树 6 路、50.044 mΩ / 1.98 ℃；GND 不连通明确报错 | 已通过 |
+| A13 | 11 个真实工程适配性：3 块含真实 PCB 元件与走线的板中 2 块完成多负载求解、1 块无走线诚实拒绝；4 个纯原理图与 4 个空 PCB（0 元件）均不编造 | `solver.py` 11 工程实测；`BREATH-555` VBUS 0.5 A 多负载树 6 路、50.044 mΩ / 1.98 ℃；GND 不连通明确报错 | 已通过 |
 | A14 | 新手可发现性：统一主入口 `python -m panelguard`、探查命令 `python -m panelguard.inspect` 与回流命令 `python -m panelguard.return_path` | `TestInspect`；BREATH-555 上直接探查并求解出 89 焊盘 | 已通过 |
 | A15 | **模型驱动策略决策**与兼容性实测：模型在引擎已验候选策略中输出结构化 JSON，确定性验收器检查策略合法性、数值一致、不臆造电流、未达标诚实标注；同一版本同一组 2 样例留厂商/版本/命令/预期结果 | `benchmarks/model_compatibility.json`：`qwen3:8b`、`llama3.1:8b` 均 2/2 通过（2 家厂商）；`gemma3:4b` 0/2（温升方向与 DRC 结论矛盾）被拦截、`qwen2.5vl:3b` 1/2 不计入；`tests/test_ai_advisor.py` | 已通过 |
 | A16 | GitHub 公开仓库、中文 README、目标验收表、≥3 个可运行测试案例与连续 Commit | 本地 30+ 连续真实 Commit、**57 个 unittest**、中文 README 与测试预期表；**公开仓库推送待本人账号执行** | 待本人账号执行 |
