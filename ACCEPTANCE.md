@@ -11,10 +11,11 @@
 | A7 | 提取制造参数（层数/最小线宽/过孔/叠层/铺铜） | `fabrication_profile.json` 真实工程核对 | 已通过 |
 | A8 | 11 个真实开源工程、64 条人工核验真值基准评测 | `test_6_full_ground_truth_benchmark` / `benchmarks/run_benchmark.py`（64/64） | 已通过 |
 | A9 | CLI 端到端（检测 + 6 类产物 + `--doctor/--list`） | 命令行对真实工程实测 | 已通过 |
-| A10 | ≥3 个可运行测试案例 | 11 个 unittest 全部通过（5 核心 + 6 真实工程） | 已通过 |
-| A11 | 基准一键复现 | `benchmarks/fetch_benchmarks.py` 从公开 GitHub 拉取 11 个真实 `.eprj3` 工程 | 已通过 |
-| A12 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | `demo/panelguard_demo.mp4`（75.7 秒，8 章节）：使用场景 → CLI 探测 → 真实工程体检 → 条件变化/异常处理 → 64/64 真值 → 11 个测试 → 边界与复现；全部终端画面来自真实运行，日志见 `demo/demo_run.log`，录制脚本 `demo/record_demo.py` | 已通过 |
+| A10 | ≥3 个可运行测试案例 | 19 个 unittest 全部通过（5 核心 + 6 真实工程 + 8 使用者场景） | 已通过 |
+| A11 | 基准一键复现 | `benchmarks/fetch_benchmarks.py` 从公开 GitHub 拉取 11 个真实 `.eprj3` 工程，兼容 Python 3.10+ | 已通过 |
+| A12 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | `demo/panelguard_demo.mp4`（85.3 秒，9 章节）：使用场景 → CLI 探测 → 真实工程体检 → 条件变化/异常处理 → 使用者误操作与中文报错 → 64/64 真值 → 19 个测试 → 边界与复现；全部终端画面来自真实运行，日志见 `demo/demo_run.log`，录制脚本 `demo/record_demo.py` | 已通过 |
 | A13 | GitHub 公开仓库推送与赛事页报名立项 | 连续真实 commit、中文 README、目标验收表、测试案例与视频简介 `demo/SUBMISSION.md` 已就绪；一键建仓推送脚本 `demo/publish_github.py` 已备妥。因本机无 GitHub/嘉立创账号登录态，须由参赛者本人账号完成推送与实名报名 | 待本人账号执行 |
+| A14 | 使用者视角走查与实测优化 | `tests/test_usability.py` 8 个回归测试：修复作者 BOM 子串误判（36.4%→29.5%）、非法输入不产伪报告、中文报错与退出码、Excel CSV 编码、评分构成透明、制造参数单位、输出目录清理与包入口 | 已通过 |
 
 ## 诚实边界
 

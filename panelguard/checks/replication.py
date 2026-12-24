@@ -9,6 +9,7 @@ import csv
 import io
 import json
 import os
+import re
 from collections import Counter, defaultdict
 from typing import Dict, List, Set, Tuple
 
@@ -123,15 +124,35 @@ def _cross_check_author_bom(project: Project, comps: List[Component]) -> Dict:
         return {}
     path = candidates[0]
     try:
-        with open(path, "r", encoding="utf-8-sig", errors="ignore") as f:
-            text = f.read()
+        with open(path, "r", encoding="utf-8-sig", errors="ignore", newline="") as f:
+            rows = list(csv.reader(f))
     except OSError:
         return {}
+    if not rows:
+        return {}
+    # 定位位号列（通常是第一列 Reference / Designator / 位号）
+    header = [c.strip().lower() for c in rows[0]]
+    ref_idx = 0
+    for i, h in enumerate(header):
+        if h in ("reference", "designator", "ref", "位号"):
+            ref_idx = i
+            break
+    author_des = set()
+    for row in rows[1:]:
+        if len(row) <= ref_idx:
+            continue
+        cell = row[ref_idx].strip()
+        if cell.lower() in ("reference", "designator", "位号"):
+            continue
+        for token in re.split(r"[,;/|\s]+", cell):
+            if token:
+                author_des.add(token)
     board_des = {c.designator for c in comps}
-    found = {d for d in board_des if d and d in text}
+    found = board_des & author_des
     return {"file": os.path.basename(path), "board_designators": len(board_des),
             "matched_in_author_bom": len(found),
-            "match_rate": round(len(found) / len(board_des), 4) if board_des else 0.0}
+            "match_rate": round(len(found) / len(board_des), 4) if board_des else 0.0,
+            "method": "按 CSV 位号列精确匹配（避免 C1 误命中 C10/C15134）"}
 
 
 class SchPcbConsistencyCheck(BaseCheck):
@@ -277,17 +298,19 @@ class FabricationProfileCheck(BaseCheck):
                            for p in by_type["LAYER_PHYS"] if p.attrs.get("material")},
                           key=lambda x: str(x[0]))
             profiles[_board_label(project, doc.uuid)] = {
+                "units": {"length": "mil", "permittivity": "relative (Er)"},
                 "layers": copper_layers,
                 "layer_count": len(copper_layers),
                 "components": len([c for c in project.pcb_components if c.board_id == doc.uuid]),
                 "tracks": len(by_type["LINE"]),
                 "vias": len(by_type["VIA"]),
-                "min_track_width": min(line_widths) if line_widths else None,
-                "max_track_width": max(line_widths) if line_widths else None,
-                "min_via_diameter": min(via_diams) if via_diams else None,
-                "min_via_hole": min(via_holes) if via_holes else None,
+                "min_track_width_mil": min(line_widths) if line_widths else None,
+                "max_track_width_mil": max(line_widths) if line_widths else None,
+                "min_via_diameter_mil": min(via_diams) if via_diams else None,
+                "min_via_hole_mil": min(via_holes) if via_holes else None,
                 "pour_nets": pour_nets,
-                "stackup_materials": [list(x) for x in phys],
+                "stackup": [{"material": str(x[0]), "thickness_mil": x[1], "permittivity": x[2]}
+                            for x in phys],
             }
             if not copper_layers:
                 issues.append(Issue("warning", "NO_COPPER_LAYER",
@@ -308,22 +331,7 @@ class ReplicationReportCheck(BaseCheck):
 
     def run(self, project: Project, results: Dict[str, CheckResult] = None, **kwargs) -> CheckResult:
         results = results or {}
-        bom = results.get("bom_readiness")
-        cons = results.get("sch_pcb_consistency")
-        net = results.get("net_integrity")
-        fab = results.get("fabrication_profile")
-
-        score = 0
-        if fab and fab.passed:
-            score += 25
-        if cons:
-            score += int(25 * cons.metrics.get("consistency_rate", 0))
-        if bom:
-            score += int(30 * bom.metrics.get("identifiable_coverage", 0))
-            score -= min(10, int(bom.metrics.get("unidentified", 0)))
-        if net:
-            score += int(20 * (1 - min(1.0, net.metrics.get("single_pad_nets", 0) / 20)))
-        score = max(0, min(100, score))
+        score, breakdown = _score_breakdown(results)
         level = "可直接复刻下单" if score >= 85 else ("需补料/核对后下单" if score >= 60 else "需人工处理后再下单")
 
         issues: List[Issue] = []
@@ -333,41 +341,146 @@ class ReplicationReportCheck(BaseCheck):
         metrics = {"replication_score": score, "level": level,
                    "pcbs": len(project.pcb_docs), "sch_pages": len(project.sch_docs),
                    "components": len(project.pcb_components),
-                   "pads": sum(len(c.pads) for c in project.pcb_components)}
+                   "pads": sum(len(c.pads) for c in project.pcb_components),
+                   "score_breakdown": [{"item": a, "max": b, "got": c, "reason": d}
+                                       for a, b, c, d in breakdown]}
         return CheckResult(self.name, True, issues, metrics,
                            {"replication_report.md": _render_markdown(project, metrics, results)})
 
 
+def _score_breakdown(results: Dict[str, CheckResult]) -> Tuple[int, List[Tuple[str, int, int, str]]]:
+    """评分单一来源：报告中的构成表与最终分数均由本函数生成。"""
+    fab = results.get("fabrication_profile")
+    cons = results.get("sch_pcb_consistency")
+    bom = results.get("bom_readiness")
+    net = results.get("net_integrity")
+    rows: List[Tuple[str, int, int, str]] = []
+    score = 0
+
+    def add(item: str, max_pt: int, got: int, reason: str):
+        nonlocal score
+        score += got
+        rows.append((item, max_pt, got, reason))
+
+    if fab:
+        add("制造参数可提取", 25, 25 if fab.passed else 0, "识别到 PCB 铜层/线宽/过孔/叠层定义")
+    if cons:
+        rate = cons.metrics.get("consistency_rate", 0)
+        add("原理图↔PCB 位号一致", 25, int(25 * rate), f"位号一致率 {rate * 100:.1f}%")
+    if bom:
+        cov = bom.metrics.get("identifiable_coverage", 0)
+        add("器件可采购覆盖", 30, int(30 * cov), f"有立创 C 号或厂商型号占比 {cov * 100:.1f}%")
+        unknown = int(bom.metrics.get("unidentified", 0))
+        if unknown:
+            add("既无 C 号也无型号的器件扣分", 0, -min(10, unknown),
+                f"{unknown} 个器件需人工查原理图选型，最多扣 10 分")
+    if net:
+        single = int(net.metrics.get("single_pad_nets", 0))
+        add("单脚悬空网络控制", 20, int(20 * (1 - min(1.0, single / 20))),
+            f"检出 {single} 个单脚网络，达到 20 个时该项归零")
+    return max(0, min(100, score)), rows
+
+
+CHECK_TITLES = {
+    "bom_readiness": "BOM 可采购性",
+    "sch_pcb_consistency": "原理图↔PCB 一致性",
+    "net_integrity": "网络完整性",
+    "fabrication_profile": "制造参数",
+    "replication_report": "可复刻性评分",
+}
+
+METRIC_LABELS = {
+    "components": "板上元件数", "with_lcsc": "有立创 C 号", "with_mpn_only": "仅厂商型号",
+    "unidentified": "无编号无型号", "lcsc_coverage": "C 号覆盖率",
+    "identifiable_coverage": "可识别覆盖率", "pcb_docs": "PCB 数", "sch_pages": "原理图页数",
+    "pcb_designators": "PCB 位号数", "sch_designators": "原理图位号数",
+    "only_pcb": "仅 PCB 有位号", "only_sch": "仅原理图有位号", "consistency_rate": "位号一致率",
+    "pcb_pads": "焊盘总数", "nets": "网络数", "single_pad_nets": "单脚网络数",
+    "abnormal_net_names": "异常网络名数", "unconnected_pads": "未分配网络焊盘",
+    "unconnected_rate": "未分配网络比例", "boards": "板数", "total_tracks": "走线总数",
+    "total_vias": "过孔总数", "author_bom_crosscheck": "作者 BOM 核对",
+}
+
+
+def _fmt_metric(k: str, v) -> str:
+    if isinstance(v, float) and 0.0 <= v <= 1.0 and ("rate" in k or "coverage" in k):
+        return f"{v * 100:.1f}%"
+    if isinstance(v, dict) and "match_rate" in v:
+        part = f"{v['matched_in_author_bom']}/{v['board_designators']} 位号一致（{v['match_rate'] * 100:.1f}%）"
+        return part + (f"，来源 `{v['file']}`" if v.get("file") else "")
+    if isinstance(v, list):
+        return ", ".join(str(x) for x in v)
+    return str(v)
+
+
 def _render_markdown(proj: Project, metrics: Dict, results: Dict[str, CheckResult]) -> str:
+    score = metrics["replication_score"]
+    level = metrics["level"]
+    bom = results.get("bom_readiness")
+    cons = results.get("sch_pcb_consistency")
+    net = results.get("net_integrity")
+
     lines = [
         f"# {proj.name} · 开源硬件复刻体检报告",
         "",
-        f"**可复刻性评分：{metrics['replication_score']}/100 — {metrics['level']}**",
+        f"**可复刻性评分：{score}/100 — {level}**",
         "",
         f"- PCB：{metrics['pcbs']} 块 | 原理图页：{metrics['sch_pages']} 页",
         f"- 板上元件：{metrics['components']} 个 | 焊盘：{metrics['pads']} 个",
         "",
-        "## 逐项体检",
+        "## 评分怎么来的",
         "",
+        "| 评分项 | 满分 | 实得 | 依据 |",
+        "|---|---:|---:|---|",
     ]
+    for row in metrics.get("score_breakdown", []):
+        lines.append(f"| {row['item']} | {row['max']} | {row['got']} | {row['reason']} |")
+    lines += ["", "> 85 分及以上为「可直接复刻下单」，60–84 为「需补料/核对后下单」，低于 60 为「需人工处理后再下单」。", ""]
+
+    lines += ["## 逐项体检", ""]
     for name, r in results.items():
         if name == "replication_report":
             continue
-        lines.append(f"### {name} — {'通过' if r.passed else '需处理'}")
+        lines.append(f"### {CHECK_TITLES.get(name, name)} — {'通过' if r.passed else '需处理'}")
+        if name == "fabrication_profile":
+            lines.append("- 详细板级数据（层数、最小线宽/过孔、铺铜、叠层，单位 mil）见 `fabrication_profile.json`")
         for k, v in r.metrics.items():
-            lines.append(f"- {k}: {v}")
+            if k == "author_bom_crosscheck" and not v:
+                continue
+            lines.append(f"- {METRIC_LABELS.get(k, k)}：{_fmt_metric(k, v)}")
         for i in r.issues:
-            lines.append(f"- [{i.severity}] {i.code}: {i.message}")
+            lines.append(f"- 【{'阻断' if i.severity == 'error' else '提醒'}】{i.message}")
         lines.append("")
-    lines += [
-        "## 复刻者下一步",
-        "",
-        "1. 打开 `bom_replication.csv`，按「采购状态」列区分可直接下单(C号)与需自行选型器件。",
-        "2. 对照 `sch_pcb_diff.csv` 确认位号差异是否属于作者改版遗留。",
-        "3. 对照 `net_issues.csv` 与 `fabrication_profile.json` 核对单脚网络与板厚/层数/线宽等制造参数。",
-        "4. 本工具只做静态工程体检，不替代嘉立创 EDA 的 DRC/ERC 与工厂审核。",
-        "",
-    ]
+
+    # 直接把异常明细写进报告，复刻者不必逐个打开 CSV
+    net_art = (net.artifacts.get("net_issues.csv") if net else "") or ""
+    diff_art = (cons.artifacts.get("sch_pcb_diff.csv") if cons else "") or ""
+    for title, csv_text in (("网络异常明细（同 `net_issues.csv`）", net_art),
+                            ("位号差异明细（同 `sch_pcb_diff.csv`）", diff_art)):
+        rows = [r for r in csv.reader(io.StringIO(csv_text)) if r]
+        if len(rows) > 1:
+            lines += [f"## {title}", "", "| " + " | ".join(rows[0]) + " |",
+                      "|" + "|".join(["---"] * len(rows[0])) + "|"]
+            for row in rows[1:]:
+                lines.append("| " + " | ".join(row) + " |")
+            lines.append("")
+
+    lines += ["## 复刻者下一步", ""]
+    steps = []
+    if bom:
+        m = bom.metrics
+        steps.append(f"打开 `bom_replication.csv`：{m.get('with_lcsc', 0)} 个器件有立创 C 号可直接下单；"
+                     f"{m.get('with_mpn_only', 0)} 个可按厂商型号检索；{m.get('unidentified', 0)} 个需查原理图选型。")
+    if diff_art.strip().count("\n") > 1:
+        steps.append("对照 `sch_pcb_diff.csv` 确认位号差异是否属于作者改版遗留。")
+    if net_art.strip().count("\n") > 1:
+        steps.append("对照 `net_issues.csv` 确认单脚/异常网络是预留还是漏连。")
+    steps.append("对照 `fabrication_profile.json` 核对层数、最小线宽/过孔与叠层参数（单位 mil）。")
+    steps.append("本工具只做静态工程体检，不替代嘉立创 EDA 的 DRC/ERC 与工厂审核；"
+                 "C 号表示工程内已记录立创编号，实际供货以立创商城为准。")
+    for i, s in enumerate(steps, 1):
+        lines.append(f"{i}. {s}")
+    lines.append("")
     return "\n".join(lines)
 
 

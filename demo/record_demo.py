@@ -47,20 +47,23 @@ RED = (248, 113, 113)
 TAG = "#嘉立创EDA AI生态热身赛"
 
 
-def run(cmd: list[str], cwd: str = ROOT) -> tuple[str, str]:
+def _display(cmd: list[str]) -> str:
+    display = " ".join(cmd).replace(sys.executable, "python3")
+    display = display.replace(OUT_GPS, "demo/out_gps").replace(OUT_ABNORMAL, "demo/out_abnormal")
+    display = display.replace(DATA + os.sep, "benchmarks" + os.sep)
+    display = display.replace(ROOT + os.sep, "")
+    return "$ " + display
+
+
+def run(cmd: list[str], cwd: str = ROOT, allow_fail: bool = False) -> tuple[str, str]:
     print("RUN:", " ".join(cmd), flush=True)
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     out = (p.stdout or "") + (p.stderr or "")
     print("  ->", len(out.splitlines()), "lines, rc =", p.returncode, flush=True)
-    if p.returncode != 0:
+    if p.returncode != 0 and not allow_fail:
         raise RuntimeError(f"command failed: {cmd}\n{out}")
-    # 画面中把本机绝对路径规范化为 README 中的相对复现命令，执行的是同一条真实命令
-    display = " ".join(cmd).replace(sys.executable, "python3")
-    display = display.replace(OUT_GPS, "demo/out_gps").replace(OUT_ABNORMAL, "demo/out_abnormal")
-    display = display.replace(DATA + os.sep, "benchmarks" + os.sep)
-    display = display.replace(ROOT + os.sep, "")
-    return "$ " + display, out.rstrip()
+    return _display(cmd), out.rstrip()
 
 
 def load_real_runs() -> list[dict]:
@@ -83,6 +86,14 @@ def load_real_runs() -> list[dict]:
     runs["benchmark"] = (cmd, out)
     cmd, out = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
     runs["tests"] = (cmd, out)
+
+    err_lines = []
+    for bad in (["not_exist.eprj3"],
+                [os.path.join(ROOT, "README.md")],
+                [GPS, "--only", "bom_readines"]):
+        c, o = run([sys.executable, "-m", "panelguard.cli", *bad], allow_fail=True)
+        err_lines += [c] + o.splitlines() + [""]
+    runs["errors"] = ("$ 使用者误操作：路径不存在 / 非工程文件 / 能力名拼错", "\n".join(err_lines).rstrip())
 
     with open(os.path.join(DEMO, "net_issues.csv"), "w", encoding="utf-8") as f:
         f.write(open(os.path.join(OUT_GPS, "net_issues.csv"), encoding="utf-8").read())
@@ -233,7 +244,7 @@ def intro_frames(total):
         rounded(d, (76, 392, 430, 424), 8, (24, 52, 74))
         d.text((90, 397), TAG, font=F_BADGE, fill=(125, 211, 252))
         if f > 45:
-            d.text((76, 470), "11 个真实开源工程  ·  64 条人工核验真值  ·  11 个可运行测试", font=F_BODY, fill=GREEN)
+            d.text((76, 470), "11 个真实开源工程  ·  64 条人工核验真值  ·  19 个可运行测试", font=F_BODY, fill=GREEN)
         frames.append(im)
     return frames
 
@@ -278,7 +289,9 @@ def end_frames(total):
         "  · 复现：python3 benchmarks/fetch_benchmarks.py && python3 benchmarks/run_benchmark.py",
         "  · 复现：python3 -m unittest discover -s tests -v",
         "",
-        "GitHub 开源交付 · 中文 README · ACCEPTANCE.md · 11 个连续真实 Commit · 11 个测试",
+        "使用者走查：修复 8 类实测问题（BOM 精确匹配 / 中文报错 / Excel 编码 / 评分透明）",
+        "",
+        "GitHub 开源交付 · 中文 README · ACCEPTANCE.md · 连续真实 Commit · 19 个测试",
         TAG,
     ]
     lines = wrap_lines(lines)
@@ -292,7 +305,7 @@ def end_frames(total):
 
 def build():
     runs = load_real_runs()
-    total = 8
+    total = 9
     frames = []
     frames += intro_frames(total)
     frames += pain_frames(total)
@@ -307,7 +320,7 @@ def build():
                                 "",
                                 "关键检出：37/48 有立创 C 号 · ANT 位号差异 · 5 个单脚网络 · 2 个异常网络名",
                             ]),
-                            175, caption="79/100 需补料/核对后下单 · 不虚报「可直接下单」")
+                            175, caption="79/100 需补料/核对后下单 · 作者 BOM 精确实配 13/44 (29.5%)")
 
     abn = (lines_for(runs, "case1") + ["", "—— 条件变化 2：有真实板但无立创编号 ——", ""]
            + lines_for(runs, "breath") + ["", "—— 异常明细（真实 net_issues.csv 节选）——", ""]
@@ -318,12 +331,18 @@ def build():
     frames += terminal_step(5, total, "条件变化与异常处理：纯原理图 / 缺料 / 异常网络",
                             abn, 225, caption="条件变化时诚实给出 20/100 与 60/100，并逐条列出异常")
 
-    frames += terminal_step(6, total, "真实工程基准：11 个公开工程 · 64 条人工核验真值",
+    frames += terminal_step(6, total, "使用者视角走查：错误输入不产伪结果",
+                            lines_for(runs, "errors") + [
+                                "",
+                                "实测修复：作者 BOM 精确匹配 13/44 (29.5%) · CSV UTF-8 BOM · 评分构成透明",
+                            ], 125,
+                            caption="路径不存在/非法文件/能力名拼错均给出中文提示与退出码 2")
+    frames += terminal_step(7, total, "真实工程基准：11 个公开工程 · 64 条人工核验真值",
                             lines_for(runs, "benchmark"), 125,
                             caption="64/64 命中（仅代表本次人工核验集合，非任意工程泛化准确率）")
-    frames += terminal_step(7, total, "可运行测试：11 个 unittest 全部通过",
-                            lines_for(runs, "tests"), 95,
-                            caption="5 个解析核心测试 + 6 个真实工程测试")
+    frames += terminal_step(8, total, "可运行测试：19 个 unittest 全部通过",
+                            lines_for(runs, "tests"), 115,
+                            caption="5 解析核心 + 6 真实工程 + 8 使用者场景回归测试")
     frames += end_frames(total)
 
     out_mp4 = os.path.join(DEMO, "panelguard_demo.mp4")

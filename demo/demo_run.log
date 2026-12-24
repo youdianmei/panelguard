@@ -6,7 +6,18 @@ $ python3 -m panelguard.cli --doctor
 {
   "installed": true,
   "exe": "C:\\Program Files\\lceda-pro\\lceda-pro.exe",
-  "doctor": "{\"ok\":true,\"value\":{\"endpoint\":\"JLCEDAProffc8c7e7\",\"connected\":true,\"bridgeVersion\":\"4.1.140.8cc86230\",\"versionMatch\":true,\"resultChannel\":true},\"logs\":[],\"durationMs\":50}"
+  "doctor": {
+    "ok": true,
+    "value": {
+      "endpoint": "JLCEDAProffc8c7e7",
+      "connected": true,
+      "bridgeVersion": "4.1.140.8cc86230",
+      "versionMatch": true,
+      "resultChannel": true
+    },
+    "logs": [],
+    "durationMs": 52
+  }
 }
 
 ===== [list] =====
@@ -21,33 +32,33 @@ replication_report     汇总可复刻性评分与面向复刻者的中文行动
 $ python3 -m panelguard.cli benchmarks\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3 -o demo/out_gps
 工程: nrf52840 gps tracker | PCB 2 | SCH页 5 | 元件 48
 能力 5 通过 5 | 阻断 0 | 警告 5 | 可复刻性 79/100 (需补料/核对后下单)
-  [PASS] bom_readiness          {'components': 48, 'with_lcsc': 37, 'with_mpn_only': 2, 'unidentified': 9, 'lcsc_coverage': 0.7708, 'identifiable_coverage': 0.8125, 'author_bom_crosscheck': {'file': 'BOM.csv', 'board_designators': 44, 'matched_in_author_bom': 16, 'match_rate': 0.3636}}
-  [PASS] sch_pcb_consistency    {'pcb_docs': 2, 'sch_pages': 5, 'pcb_designators': 44, 'sch_designators': 43, 'only_pcb': 1, 'only_sch': 0, 'consistency_rate': 0.9773}
-  [PASS] net_integrity          {'pcb_pads': 250, 'nets': 46, 'single_pad_nets': 5, 'abnormal_net_names': 2, 'unconnected_pads': 43, 'unconnected_rate': 0.172}
-  [PASS] fabrication_profile    {'boards': 2, 'total_tracks': 592, 'total_vias': 145}
-  [PASS] replication_report     {'replication_score': 79, 'level': '需补料/核对后下单', 'pcbs': 2, 'sch_pages': 5, 'components': 48, 'pads': 250}
+  [PASS] bom_readiness          元件 48 | C号 37/48 (77.1%) | 可识别 81.2% | 需自行选型 9 | 作者BOM 13/44 (29.5%)
+  [PASS] sch_pcb_consistency    PCB 2 / SCH页 5 | 位号一致 97.7% | 仅PCB 1 | 仅SCH 0
+  [PASS] net_integrity          焊盘 250 / 网络 46 | 单脚 5 | 异常名 2 | 未分配网络 43
+  [PASS] fabrication_profile    板 2 | 走线 592 | 过孔 145 | 详见 fabrication_profile.json
+  [PASS] replication_report     79/100 (需补料/核对后下单) | 评分构成见 replication_report.md
 产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_gps
 
 ===== [case1] =====
 $ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case1_power_regulator\case1_power_regulator.eprj3 -o demo/out_abnormal
 工程: case1_power_regulator | PCB 0 | SCH页 1 | 元件 0
 能力 5 通过 2 | 阻断 3 | 警告 1 | 可复刻性 20/100 (需人工处理后再下单)
-  [FAIL] bom_readiness          {'components': 0, 'lcsc_coverage': 0.0, 'mpn_coverage': 0.0}
-  [FAIL] sch_pcb_consistency    {'pcb_docs': 0, 'sch_pages': 1}
-  [PASS] net_integrity          {'pcb_pads': 0, 'nets': 0, 'single_pad_nets': 0, 'abnormal_net_names': 0, 'unconnected_pads': 0, 'unconnected_rate': 0.0}
-  [FAIL] fabrication_profile    {'boards': 0, 'total_tracks': 0, 'total_vias': 0}
-  [PASS] replication_report     {'replication_score': 20, 'level': '需人工处理后再下单', 'pcbs': 0, 'sch_pages': 1, 'components': 0, 'pads': 0}
+  [FAIL] bom_readiness          元件 0 | C号 0/0 (0.0%) | 可识别 0.0% | 需自行选型 0
+  [FAIL] sch_pcb_consistency    PCB 0 / SCH页 1 | 位号一致 0.0% | 仅PCB 0 | 仅SCH 0
+  [PASS] net_integrity          焊盘 0 / 网络 0 | 单脚 0 | 异常名 0 | 未分配网络 0
+  [FAIL] fabrication_profile    板 0 | 走线 0 | 过孔 0 | 详见 fabrication_profile.json
+  [PASS] replication_report     20/100 (需人工处理后再下单) | 评分构成见 replication_report.md
 产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_abnormal
 
 ===== [breath] =====
 $ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case9_breath555_real_board\BREATH-555.eprj3 -o demo/out_abnormal
 工程: BREATH-555 | PCB 1 | SCH页 1 | 元件 28
 能力 5 通过 4 | 阻断 1 | 警告 1 | 可复刻性 60/100 (需补料/核对后下单)
-  [FAIL] bom_readiness          {'components': 28, 'with_lcsc': 0, 'with_mpn_only': 0, 'unidentified': 28, 'lcsc_coverage': 0.0, 'identifiable_coverage': 0.0, 'author_bom_crosscheck': {}}
-  [PASS] sch_pcb_consistency    {'pcb_docs': 1, 'sch_pages': 1, 'pcb_designators': 28, 'sch_designators': 28, 'only_pcb': 0, 'only_sch': 0, 'consistency_rate': 1.0}
-  [PASS] net_integrity          {'pcb_pads': 89, 'nets': 20, 'single_pad_nets': 0, 'abnormal_net_names': 0, 'unconnected_pads': 8, 'unconnected_rate': 0.0899}
-  [PASS] fabrication_profile    {'boards': 1, 'total_tracks': 194, 'total_vias': 2}
-  [PASS] replication_report     {'replication_score': 60, 'level': '需补料/核对后下单', 'pcbs': 1, 'sch_pages': 1, 'components': 28, 'pads': 89}
+  [FAIL] bom_readiness          元件 28 | C号 0/28 (0.0%) | 可识别 0.0% | 需自行选型 28
+  [PASS] sch_pcb_consistency    PCB 1 / SCH页 1 | 位号一致 100.0% | 仅PCB 0 | 仅SCH 0
+  [PASS] net_integrity          焊盘 89 / 网络 20 | 单脚 0 | 异常名 0 | 未分配网络 8
+  [PASS] fabrication_profile    板 1 | 走线 194 | 过孔 2 | 详见 fabrication_profile.json
+  [PASS] replication_report     60/100 (需补料/核对后下单) | 评分构成见 replication_report.md
 产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_abnormal
 
 ===== [benchmark] =====
@@ -86,9 +97,41 @@ test_5_unrouted_and_empty_pcb_projects_scored_honestly (test_real_projects.TestR
 纯原理图与空 PCB 工程不得虚报可下单。 ... ok
 test_6_full_ground_truth_benchmark (test_real_projects.TestRealOpenSourceProjects.test_6_full_ground_truth_benchmark)
 11 个真实工程、64 条人工核验真值断言全部命中。 ... ok
+test_1_missing_path_friendly_error (test_usability.TestUsability.test_1_missing_path_friendly_error)
+路径不存在时给出中文提示与拉取命令，不抛 Traceback。 ... ok
+test_2_non_project_file_rejected (test_usability.TestUsability.test_2_non_project_file_rejected)
+传 README.md 等非工程文件不得被静默当成空工程并产出报告。 ... ok
+test_3_unknown_check_name_rejected (test_usability.TestUsability.test_3_unknown_check_name_rejected)
+--only 拼错能力名时明确报错并列出可用能力。 ... ok
+test_4_csv_has_utf8_bom_for_excel (test_usability.TestUsability.test_4_csv_has_utf8_bom_for_excel)
+所有 CSV 带 UTF-8 BOM，Windows Excel 双击打开中文不乱码。 ... ok
+test_5_author_bom_crosscheck_exact_match (test_usability.TestUsability.test_5_author_bom_crosscheck_exact_match)
+作者 BOM 核对按位号精确匹配，不被 C1∈C15134 之类子串虚高。 ... ok
+test_6_report_is_human_readable_and_transparent (test_usability.TestUsability.test_6_report_is_human_readable_and_transparent)
+中文报告含评分构成表与异常明细，不再 dump 原始 dict。 ... ok
+test_7_rerun_cleans_own_artifacts_only (test_usability.TestUsability.test_7_rerun_cleans_own_artifacts_only)
+输出到同一目录时清理本工具旧产物，不删除用户自己的文件。 ... ok
+test_8_help_doctor_and_package_entry (test_usability.TestUsability.test_8_help_doctor_and_package_entry)
+--help 含示例与话题，--doctor 返回结构化 JSON，包提供 console script。 ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 0.419s
+Ran 19 tests in 2.142s
 
 OK
+
+===== [errors] =====
+$ 使用者误操作：路径不存在 / 非工程文件 / 能力名拼错
+$ python3 -m panelguard.cli not_exist.eprj3
+[错误] 找不到工程路径：not_exist.eprj3
+提示：用 --list 查看能力，用 --doctor 检查 EDA 环境。
+若尚未拉取公开基准工程，请先运行：python benchmarks/fetch_benchmarks.py
+
+$ python3 -m panelguard.cli README.md
+[错误] 不是有效的嘉立创 EDA .eprj3 工程索引：E:\work buddy\2026-12-24-11-22-22\panelguard\README.md
+请传入 .eprj3 索引文件（或含 .eprj3 索引的工程目录）；真实 .eprj3 是 JSON 索引，源码位于同级 pcb/ 与 sch/ 目录。
+提示：用 --list 查看能力，用 --doctor 检查 EDA 环境。
+
+$ python3 -m panelguard.cli benchmarks\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3 --only bom_readines
+[错误] 未知能力：bom_readines；可用能力：bom_readiness, sch_pcb_consistency, net_integrity, fabrication_profile, replication_report
+提示：用 --list 查看能力，用 --doctor 检查 EDA 环境。
 

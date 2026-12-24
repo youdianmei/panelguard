@@ -100,8 +100,9 @@
           "author_bom_crosscheck": {
             "file": "BOM.csv",
             "board_designators": 44,
-            "matched_in_author_bom": 16,
-            "match_rate": 0.3636
+            "matched_in_author_bom": 13,
+            "match_rate": 0.2955,
+            "method": "按 CSV 位号列精确匹配（避免 C1 误命中 C10/C15134）"
           }
         },
         "sch_pcb_consistency": {
@@ -132,7 +133,39 @@
           "pcbs": 2,
           "sch_pages": 5,
           "components": 48,
-          "pads": 250
+          "pads": 250,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 24,
+              "reason": "位号一致率 97.7%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 24,
+              "reason": "有立创 C 号或厂商型号占比 81.2%"
+            },
+            {
+              "item": "既无 C 号也无型号的器件扣分",
+              "max": 0,
+              "got": -9,
+              "reason": "9 个器件需人工查原理图选型，最多扣 10 分"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 15,
+              "reason": "检出 5 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -206,7 +239,33 @@
           "pcbs": 0,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 0,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -280,7 +339,33 @@
           "pcbs": 0,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 0,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -354,7 +439,33 @@
           "pcbs": 0,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 0,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -428,7 +539,33 @@
           "pcbs": 0,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 0,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -509,7 +646,33 @@
           "pcbs": 1,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -590,7 +753,33 @@
           "pcbs": 1,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -671,7 +860,33 @@
           "pcbs": 1,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -752,7 +967,33 @@
           "pcbs": 1,
           "sch_pages": 1,
           "components": 0,
-          "pads": 0
+          "pads": 0,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 0,
+              "reason": "位号一致率 0.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -843,7 +1084,39 @@
           "pcbs": 1,
           "sch_pages": 1,
           "components": 28,
-          "pads": 89
+          "pads": 89,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 25,
+              "reason": "位号一致率 100.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "既无 C 号也无型号的器件扣分",
+              "max": 0,
+              "got": -10,
+              "reason": "28 个器件需人工查原理图选型，最多扣 10 分"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 20,
+              "reason": "检出 0 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     },
@@ -929,7 +1202,39 @@
           "pcbs": 1,
           "sch_pages": 1,
           "components": 2,
-          "pads": 4
+          "pads": 4,
+          "score_breakdown": [
+            {
+              "item": "制造参数可提取",
+              "max": 25,
+              "got": 25,
+              "reason": "识别到 PCB 铜层/线宽/过孔/叠层定义"
+            },
+            {
+              "item": "原理图↔PCB 位号一致",
+              "max": 25,
+              "got": 25,
+              "reason": "位号一致率 100.0%"
+            },
+            {
+              "item": "器件可采购覆盖",
+              "max": 30,
+              "got": 0,
+              "reason": "有立创 C 号或厂商型号占比 0.0%"
+            },
+            {
+              "item": "既无 C 号也无型号的器件扣分",
+              "max": 0,
+              "got": -2,
+              "reason": "2 个器件需人工查原理图选型，最多扣 10 分"
+            },
+            {
+              "item": "单脚悬空网络控制",
+              "max": 20,
+              "got": 18,
+              "reason": "检出 2 个单脚网络，达到 20 个时该项归零"
+            }
+          ]
         }
       }
     }

@@ -22,6 +22,10 @@ from .model import (
     BoardInstance, Component, Document, Net, Pad, PlaneZone, Primitive, Project, Track, Via,
 )
 
+class InvalidProjectError(ValueError):
+    """输入不是有效的嘉立创 EDA .eprj3 工程。"""
+
+
 FIELD_MAP: Dict[str, Tuple[str, ...]] = {
     "designator": ("designator", "Designator", "reference", "ref"),
     "value": ("value", "Value"),
@@ -198,6 +202,8 @@ def load_eprj3(path: str) -> List[Document]:
           panel/*.epan2
     传索引文件路径或工程根目录均可；索引用于把源码文件关联到正确的板名/文档名。
     """
+    if not os.path.exists(path):
+        raise InvalidProjectError(f"找不到工程路径：{path}")
     if os.path.isdir(path):
         all_docs: List[Document] = []
         for fp in _iter_source_files(path):
@@ -470,7 +476,19 @@ def load_project(path: str) -> Project:
     索引 profile 提供权威的板/原理图/页清单，避免把内嵌 SYMBOL/FOOTPRINT/DEVICE
     库文档或多版本原理图误判为独立板卡。
     """
+    if not path or not os.path.exists(path):
+        raise InvalidProjectError(f"找不到工程路径：{path}")
     idx = load_index(path)
+    if not idx or not (isinstance(idx.get("profile"), dict) or idx.get("format")):
+        raise InvalidProjectError(
+            f"不是有效的嘉立创 EDA .eprj3 工程索引：{path}\n"
+            "请传入 .eprj3 索引文件（或含 .eprj3 索引的工程目录）；"
+            "真实 .eprj3 是 JSON 索引，源码位于同级 pcb/ 与 sch/ 目录。")
+    if os.path.isdir(path):
+        cands = [os.path.join(path, fn) for fn in sorted(os.listdir(path))
+                 if fn.lower().endswith(".eprj3") and os.path.isfile(os.path.join(path, fn))]
+        if cands:
+            path = cands[0]
     docs = load_eprj3(path)
     proj = build_project(docs, name=str(idx.get("name") or os.path.basename(path)))
     prof = idx.get("profile") or {}

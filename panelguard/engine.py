@@ -1,6 +1,6 @@
 """PanelGuard 可插拔能力底座。
 
-所有「多板制造一致性」能力都以 Check 插件形式挂载；新增能力只需继承 BaseCheck
+所有「开源硬件复刻体检」能力都以 Check 插件形式挂载；新增能力只需继承 BaseCheck
 并注册，无需改动解析核心或引擎。这让本工具是一个可持续生长的底座，而非单点检测器。
 """
 from __future__ import annotations
@@ -51,6 +51,9 @@ class Engine:
 
     def run(self, project: Project, only: Optional[List[str]] = None, **kwargs) -> Dict[str, CheckResult]:
         names = only or list(self._checks.keys())
+        unknown = [n for n in names if n not in self._checks]
+        if unknown:
+            raise ValueError(f"未知能力：{', '.join(unknown)}；可用能力：{', '.join(self._checks)}")
         results: Dict[str, CheckResult] = {}
         for n in names:
             if n not in self._checks:
