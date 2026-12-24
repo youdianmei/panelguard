@@ -5,6 +5,7 @@ import unittest
 
 from panelguard.ai_advisor import advise, build_prompt, verify_advice
 from panelguard.inspect import inspect_project
+from benchmarks.model_compatibility import vendor_of
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX_555 = os.path.join(ROOT, "benchmarks", "fixtures", "breath555_vbus_0p5a.json")
@@ -73,6 +74,15 @@ class TestInspect(unittest.TestCase):
         detail = inspect_project(GPS_PROJ, net="VBAT")
         self.assertEqual(detail["net"], "VBAT")
         self.assertGreater(detail["net_segments"], 0)
+
+    def test_7_vendor_mapping_distinguishes_vendors(self):
+        self.assertEqual(vendor_of("qwen3:8b"), "阿里巴巴 · 通义千问 (Qwen)")
+        self.assertEqual(vendor_of("llama3.1:8b"), "Meta (Llama)")
+        self.assertEqual(vendor_of("gemma3:4b"), "Google (Gemma)")
+        self.assertEqual(vendor_of("deepseek-r1:8b"), "深度求索 (DeepSeek)")
+        self.assertEqual(vendor_of("mistral:7b"), "Mistral AI")
+        self.assertEqual(vendor_of("glm4:9b"), "智谱 AI (GLM)")
+        self.assertEqual(vendor_of("unknown:1b"), "未知厂商")
 
 
 if __name__ == "__main__":

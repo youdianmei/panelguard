@@ -8,7 +8,7 @@
 
 - **参赛赛道**：工具生态赛道
 - **项目名称**：PanelGuard · 板级载流温升与工艺约束快速求解器
-- **计划接入的全球模型厂商**：阿里巴巴 · 通义千问（Qwen）— 本地 Ollama `qwen3:8b`，已按同一组样例实测通过 2/2（详见 `benchmarks/model_compatibility.json`；仅填实际通过的 1 家）
+- **计划接入的全球模型厂商**：阿里巴巴 · 通义千问（Qwen）、Meta（Llama）— 本地 Ollama `qwen3:8b`、`llama3.1:8b` 均按同一组样例实测通过 2/2（详见 `benchmarks/model_compatibility.json`；仅填实际通过的 2 家）
 
 - **项目目标简述**（4 板块完整版，已替换参考框架，可直接粘贴至 2000 字输入框）：
 
@@ -22,12 +22,12 @@
 > 以嘉立创 EDA 专业版 4.1.140 CLI 为唯一真实数据来源：doctor 探测环境；open --headless 打开 .eprj3 后轮询工程树就绪，用 dmt_EditorControl.openDocument(pcbUuid) 激活 PCB 画布，经 pcb_PrimitiveComponent.getAllPinsByPrimitiveId 读取精确位号:引脚、板坐标与网络；用 pcb_Drc.checkDetailed 取得基线 DRC；写回隔离副本后再经 format validate 与原生 DRC 复验形成反馈闭环。不依赖自造样例或预设结果，不修改用户原工程。模型侧经本地 Ollama 接入通义千问 qwen3:8b，仅对求解器已核验证据做工程解读，不参与电流、电阻、温升与 DRC 的计算；同一作品版本与同一组真实样例的厂商/版本、预期结果、运行命令与通过记录见 benchmarks/model_compatibility.json。
 >
 > 4. 预期交付与验证：
-> 交付开源 Python CLI/SDK（Apache-2.0）、中文 README、目标验收表 ACCEPTANCE.md、至少 3 个可运行测试案例与连续开发记录；输出自包含 HTML 温升报告与机器可读 run.json。拟用 11 个公开真实 .eprj3 工程验证：其中 Enter-tainer/gps_tracker v1 做端到端真机闭环（148/148 焊盘校准、基线 DRC passed/0、VBAT 1 A 为 13 段 9.58 mΩ/8.81 ℃、3 A 为 40.08 ℃ 且瓶颈 20 mil→197.0 mil 热力学建议直写触发 19 项 DRC 违规，间距约束与 DRC 迭代折减至 21.2 mil 仍未收敛并如实报告）；BREATH-555 直接试用读出 89 焊盘、70.233 mΩ/5.16 ℃；其余 5 块有电源走线板求解成功，纯原理图/空 PCB/不连通网络诚实拒绝编造。当前 48 个 unittest 全过；模型兼容性实测 1 家厂商通过（qwen3:8b，2/2）。明确边界：IPC-2221 为保守静态近似，不替代 EDA DRC/ERC、热仿真与实板测试，不查询库存与价格。
+> 交付开源 Python CLI/SDK（Apache-2.0）、中文 README、目标验收表 ACCEPTANCE.md、至少 3 个可运行测试案例与连续开发记录；输出自包含 HTML 温升报告与机器可读 run.json。拟用 11 个公开真实 .eprj3 工程验证：其中 Enter-tainer/gps_tracker v1 做端到端真机闭环（148/148 焊盘校准、基线 DRC passed/0、VBAT 1 A 为 13 段 9.58 mΩ/8.81 ℃、3 A 为 40.08 ℃ 且瓶颈 20 mil→197.0 mil 热力学建议直写触发 19 项 DRC 违规，间距约束与 DRC 迭代折减至 21.2 mil 仍未收敛并如实报告）；BREATH-555 直接试用读出 89 焊盘、70.233 mΩ/5.16 ℃；其余 5 块有电源走线板求解成功，纯原理图/空 PCB/不连通网络诚实拒绝编造。当前 48 个 unittest 全过；模型兼容性实测 2 家厂商通过（Qwen、Meta）。明确边界：IPC-2221 为保守静态近似，不替代 EDA DRC/ERC、热仿真与实板测试，不查询库存与价格。
 
 ## 评分说明核对（照赛事页原文）
 
 - 评审为 AI 评审、社区影响力、大众评审、专家评审四维度综合；**具体评分权重、难度分段及专项加分规则在评审前公布**，当前不能断言任何奖项归属。
-- 模型兼容性加分仅统计「使用模型且同一作品版本、同一组测试样例实测通过」的厂商，须注明模型名称与版本、测试样例、预期结果及运行命令；工具生态赛道可按需接入。本作品实测：`qwen3:8b` 2/2 通过，`qwen2.5vl:3b` 0/2 不计入，故只申报 1 家厂商（阿里巴巴·通义千问）。其余厂商无 API 凭据，不虚报；若后续拿到凭据，可用同一脚本 `python benchmarks/model_compatibility.py --models <模型名>` 增量验证。
+- 模型兼容性加分仅统计「使用模型且同一作品版本、同一组测试样例实测通过」的厂商，须注明模型名称与版本、测试样例、预期结果及运行命令；工具生态赛道可按需接入。本作品实测：`qwen3:8b`、`llama3.1:8b` 均 2/2 通过，`qwen2.5vl:3b` 1/2 不计入，故只申报 2 家厂商（阿里巴巴·通义千问、Meta）。其余厂商待本地模型下载完成后用同一脚本 `python benchmarks/model_compatibility.py` 增量验证，未通过不虚报。
 
 ## 二、作品提交信息
 

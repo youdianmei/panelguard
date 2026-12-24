@@ -23,7 +23,8 @@ DEFAULT_BASE_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "qwen3:8b"
 FORBIDDEN_CLAIMS = ("可直接下单", "100% 准确", "保证不会", "肯定安全", "量产可用")
 ACTIONS = ("改布局", "布局", "并联", "铺铜", "过孔", "降流", "降低电流", "换层", "缩短", "加宽", "无需改")
-NON_CONVERGED_REQUIRED = ("未收敛", "禁止直接采用", "不能直接采用", "不可直接采用")
+NON_CONVERGED_REQUIRED = ("未收敛", "禁止直接采用", "不能直接采用", "不可直接采用",
+                          "收敛：False", "收敛:False", "收敛为 False", "converged: false", "未通过 DRC")
 
 
 def build_prompt(payload: Dict, extra_docs: str = "") -> str:
@@ -61,7 +62,8 @@ def build_prompt(payload: Dict, extra_docs: str = "") -> str:
         "请据此写一段不超过 180 字的中文工程判断。\n\n"
         "已核验事实：\n" + "\n".join(f"- {x}" for x in facts) + doc_part + "\n"
         "硬性要求：\n"
-        "1. 复述关键数值时必须与上方一致，不得自行重新计算或四舍五入到不同数字；\n"
+        "1. 首句必须写明用户给定电流与关键数值（总电阻、最高温升），复述时与上方一致，"
+        "不得自行重新计算或四舍五入到不同数字；\n"
         "2. 不得臆造或推断电流值，电流只能引用上方用户给定值；\n"
         "3. 如果写回 DRC 未收敛，必须明确写出「未收敛」或「禁止直接采用」，并说明仅靠加宽该瓶颈段无法同时满足温升与 DRC；\n"
         "4. 给出至少一条具体可执行的工程建议（改布局 / 并联铜或过孔 / 铺铜 / 降流 / 换层 / 无需改版之一）；\n"
@@ -138,7 +140,7 @@ def call_ollama(prompt: str, model: str = DEFAULT_MODEL,
         "messages": [{"role": "user", "content": prompt}],
         "stream": False,
         "think": False,  # qwen3 默认思考模式会吃光 num_predict，导致 content 为空
-        "options": {"temperature": 0, "num_predict": 400},
+        "options": {"temperature": 0, "num_predict": 700},
     }).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:

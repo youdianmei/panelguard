@@ -101,9 +101,10 @@ python benchmarks/run_benchmark.py  # 11 工程 / 64 条复刻体检真值基准
 | 厂商 / 模型 | 结果 | 说明 |
 |---|---|---|
 | 阿里巴巴 · 通义千问 `qwen3:8b` | **2/2 通过** | 计入兼容性实测通过厂商 |
-| 阿里巴巴 · 通义千问 `qwen2.5vl:3b` | 0/2 通过 | 漏报给定电流 / 误加写回结论，**不计入** |
+| Meta `llama3.1:8b` | **2/2 通过** | 计入兼容性实测通过厂商 |
+| 阿里巴巴 · 通义千问 `qwen2.5vl:3b` | 1/2 通过 | 漏报给定电流，**不计入** |
 
-复现：`python benchmarks/model_compatibility.py`（仅测试本机已安装的 Ollama 模型；无模型时可用 `--check-only` 校验样例与验收器）。当前仅实测 1 家厂商，未虚报其他厂商。
+复现：`python benchmarks/model_compatibility.py`（自动测试本机全部 Ollama 模型；无模型时可用 `--check-only` 校验样例与验收器）。当前实测通过 **2 家厂商**（Qwen、Meta），同一家厂商只计一次；未虚报其他厂商。
 
 ### 可运行测试案例与预期结果（共 48 个）
 

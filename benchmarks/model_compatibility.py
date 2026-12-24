@@ -31,6 +31,23 @@ EXPECTED = ("数值与求解器一致、不臆造电流、未收敛时明确禁�
 BASE_URL = "http://127.0.0.1:11434"
 
 
+def vendor_of(model: str) -> str:
+    m = model.lower()
+    for prefix, vendor in (
+        ("qwen", "阿里巴巴 · 通义千问 (Qwen)"),
+        ("llama", "Meta (Llama)"),
+        ("gemma", "Google (Gemma)"),
+        ("deepseek", "深度求索 (DeepSeek)"),
+        ("mistral", "Mistral AI"),
+        ("mixtral", "Mistral AI"),
+        ("glm", "智谱 AI (GLM)"),
+        ("phi", "Microsoft (Phi)"),
+    ):
+        if m.startswith(prefix):
+            return vendor
+    return "未知厂商"
+
+
 def available_models(base_url: str = BASE_URL) -> List[Dict]:
     try:
         with urllib.request.urlopen(base_url.rstrip("/") + "/api/tags", timeout=5) as r:
@@ -84,7 +101,7 @@ def main(argv: List[str] = None) -> int:
                 "eval_duration_s": res.get("eval_duration_s"),
             })
         results.append({
-            "vendor": "阿里巴巴 · 通义千问 (Qwen)" if "qwen" in model.lower() else "未知",
+            "vendor": vendor_of(model),
             "model": model,
             "version_digest": (tags.get(model) or {}).get("digest"),
             "parameter_size": ((tags.get(model) or {}).get("details") or {}).get("parameter_size"),
@@ -100,6 +117,8 @@ def main(argv: List[str] = None) -> int:
         "expected_result": EXPECTED,
         "results": results,
         "passed_vendors": sorted({r["vendor"] for r in results if r["vendor_passed"]}),
+        "passed_vendor_count": len({r["vendor"] for r in results if r["vendor_passed"]}),
+        "note": "同一家厂商只计一次；厂商内只要有任一模型通过全部样例即计入。",
     }
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
