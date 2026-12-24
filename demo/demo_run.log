@@ -16,13 +16,13 @@ $ python3 -m panelguard.cli --doctor
       "resultChannel": true
     },
     "logs": [],
-    "durationMs": 52
+    "durationMs": 37
   }
 }
 
 ===== [list] =====
 $ python3 -m panelguard.cli --list
-bom_readiness          BOM 可采购性：立创编号/型号覆盖率、需自行选型器件清单
+bom_readiness          BOM 可采购性：分板采购清单、立创编号覆盖率、作者 BOM 补料与差异
 sch_pcb_consistency    SCH↔PCB 位号一致性：漏装/多出/同板重号、未布板状态
 net_integrity          网络完整性：单脚悬空网络、异常命名、未连接焊盘
 fabrication_profile    制造参数自动提取：层数、板框、最小线宽/过孔、铺铜与叠层
@@ -31,13 +31,13 @@ replication_report     汇总可复刻性评分与面向复刻者的中文行动
 ===== [gps] =====
 $ python3 -m panelguard.cli benchmarks\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3 -o demo/out_gps
 工程: nrf52840 gps tracker | PCB 2 | SCH页 5 | 元件 48
-能力 5 通过 5 | 阻断 0 | 警告 5 | 可复刻性 79/100 (需补料/核对后下单)
-  [PASS] bom_readiness          元件 48 | C号 37/48 (77.1%) | 可识别 81.2% | 需自行选型 9 | 作者BOM 13/44 (29.5%)
+能力 5 通过 5 | 阻断 0 | 警告 8 | 可复刻性 76/100 (需补料/核对后下单)
+  [PASS] bom_readiness          元件 48 | C号 33/48 (68.8%) | 可识别 75.0% | 需自行选型 12 | 作者BOM对应「PCB_meshtastic nrf52840 prototype」13/13 (100.0%)
   [PASS] sch_pcb_consistency    PCB 2 / SCH页 5 | 位号一致 97.7% | 仅PCB 1 | 仅SCH 0
   [PASS] net_integrity          焊盘 250 / 网络 46 | 单脚 5 | 异常名 2 | 未分配网络 43
   [PASS] fabrication_profile    板 2 | 走线 592 | 过孔 145 | 详见 fabrication_profile.json
-  [PASS] replication_report     79/100 (需补料/核对后下单) | 评分构成见 replication_report.md
-产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_gps
+  [PASS] replication_report     76/100 (需补料/核对后下单) | 评分构成见 replication_report.md
+产物: 8 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_gps
 
 ===== [case1] =====
 $ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case1_power_regulator\case1_power_regulator.eprj3 -o demo/out_abnormal
@@ -53,17 +53,17 @@ $ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case1_power_regul
 ===== [breath] =====
 $ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case9_breath555_real_board\BREATH-555.eprj3 -o demo/out_abnormal
 工程: BREATH-555 | PCB 1 | SCH页 1 | 元件 28
-能力 5 通过 4 | 阻断 1 | 警告 1 | 可复刻性 60/100 (需补料/核对后下单)
+能力 5 通过 4 | 阻断 1 | 警告 2 | 可复刻性 59/100 (需人工处理后再下单)
   [FAIL] bom_readiness          元件 28 | C号 0/28 (0.0%) | 可识别 0.0% | 需自行选型 28
   [PASS] sch_pcb_consistency    PCB 1 / SCH页 1 | 位号一致 100.0% | 仅PCB 0 | 仅SCH 0
   [PASS] net_integrity          焊盘 89 / 网络 20 | 单脚 0 | 异常名 0 | 未分配网络 8
   [PASS] fabrication_profile    板 1 | 走线 194 | 过孔 2 | 详见 fabrication_profile.json
-  [PASS] replication_report     60/100 (需补料/核对后下单) | 评分构成见 replication_report.md
-产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_abnormal
+  [PASS] replication_report     59/100 (需人工处理后再下单) | 评分构成见 replication_report.md
+产物: 7 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_abnormal
 
 ===== [benchmark] =====
 $ python3 benchmarks/run_benchmark.py
-nrf52840 gps tracker         truth 11/11 | score  79 | errors 0 warnings 5
+nrf52840 gps tracker         truth 11/11 | score  76 | errors 0 warnings 8
 case1_power_regulator        truth 5/5 | score  20 | errors 3 warnings 1
 case2_opamp_filter           truth 5/5 | score  20 | errors 3 warnings 1
 case3_mcu_pwm_adc            truth 5/5 | score  20 | errors 3 warnings 1
@@ -72,8 +72,8 @@ case5_power_amp_adc          truth 5/5 | score  45 | errors 1 warnings 3
 case6_buck_pdn_4layer        truth 5/5 | score  45 | errors 1 warnings 3
 case7_bridge_ina_adc         truth 5/5 | score  45 | errors 1 warnings 3
 case8_hbridge_motor_drv      truth 5/5 | score  45 | errors 1 warnings 3
-BREATH-555                   truth 7/7 | score  60 | errors 1 warnings 1
-rc_filter_demo               truth 6/6 | score  66 | errors 1 warnings 2
+BREATH-555                   truth 7/7 | score  59 | errors 1 warnings 2
+rc_filter_demo               truth 6/6 | score  59 | errors 1 warnings 3
 TOTAL {'projects': 11, 'ground_truth_assertions': 64, 'matched': 64, 'accuracy': 1.0}
 
 ===== [tests] =====
@@ -85,12 +85,34 @@ test_final_consistency_tie_keeps_smaller_client (test_core.TestV3Parser.test_fin
 test_keyed_net_id_and_diff_pair (test_core.TestV3Parser.test_keyed_net_id_and_diff_pair) ... ok
 test_real_attr_and_padnet_link (test_core.TestV3Parser.test_real_attr_and_padnet_link)
 真实关联链：COMPONENT + ATTR(Designator/Footprint) + PAD_NET(padNet)。 ... ok
+test_1_board_isolated_attributes_no_mislabelled_module (test_multi_board.TestMultiBoardReplication.test_1_board_isolated_attributes_no_mislabelled_module)
+v1 的 C2 是 nRF52840 核心板模块(26脚)，不得被 v2.1 的 10uF/C15850 污染。 ... ok
+test_2_r5_divider_resistor_not_polluted (test_multi_board.TestMultiBoardReplication.test_2_r5_divider_resistor_not_polluted)
+v1 的 R5/R6 是 200k/300k 分压电阻，不得被 v2.1 的 1MΩ 覆盖。 ... ok
+test_3_multi_board_warnings_and_suspect_refdes (test_multi_board.TestMultiBoardReplication.test_3_multi_board_warnings_and_suspect_refdes)
+输出多板防混料、同名位号冲突与模块占位位号告警。 ... E:\work buddy\2026-12-24-11-22-22\panelguard\tests\test_multi_board.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\huipu\\AppData\\Local\\Temp\\tmpa9h_oi2_\\replication_report.md' mode='r' encoding='utf-8'>
+  md = open(os.path.join(self.tmp.name, "replication_report.md"), encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_4_author_bom_supplies_selection_notes (test_multi_board.TestMultiBoardReplication.test_4_author_bom_supplies_selection_notes)
+作者 BOM 的描述、型号、C 号与选型备注进入采购表与差异清单。 ... ok
+test_5_lcsc_order_list_groups_by_board_and_cnumber (test_multi_board.TestMultiBoardReplication.test_5_lcsc_order_list_groups_by_board_and_cnumber)
+按板 + C 号合并数量，复刻者可直接照单采购。 ... ok
+test_6_blocking_error_caps_score_below_60 (test_multi_board.TestMultiBoardReplication.test_6_blocking_error_caps_score_below_60)
+存在阻断级 error 时，评分封顶 59，不得显示「可直接复刻下单」。 ... ok
+test_7_fabrication_profile_has_mm_units (test_multi_board.TestMultiBoardReplication.test_7_fabrication_profile_has_mm_units)
+制造参数同时给出 mil 与 mm，避免复刻者手工换算。 ... E:\work buddy\2026-12-24-11-22-22\panelguard\tests\test_multi_board.py:126: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\huipu\\AppData\\Local\\Temp\\tmpa9h_oi2_\\fabrication_profile.json' mode='r' encoding='utf-8'>
+  data = json.load(open(os.path.join(self.tmp.name, "fabrication_profile.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_8_null_placeholder_not_treated_as_lcsc (test_multi_board.TestMultiBoardReplication.test_8_null_placeholder_not_treated_as_lcsc)
+日志/导出中的 'None'、'—' 占位符不得被当成真实立创编号。 ... ok
 test_1_index_distinguishes_design_docs_from_embedded_libs (test_real_projects.TestRealOpenSourceProjects.test_1_index_distinguishes_design_docs_from_embedded_libs)
 真实工程有 2 PCB / 5 SCH_PAGE，250 个内嵌库文档不得误判为板卡。 ... ok
 test_2_padnet_full_pin_coverage_no_fake_duplicates (test_real_projects.TestRealOpenSourceProjects.test_2_padnet_full_pin_coverage_no_fake_duplicates)
 PAD_NET 精确关联：48/48 元件有引脚，无 44 个重复位号误报。 ... ok
-test_3_sch_attr_merge_real_lcsc_coverage (test_real_projects.TestRealOpenSourceProjects.test_3_sch_attr_merge_real_lcsc_coverage)
-合并原理图属性后真实 LCSC 覆盖 37/48 (0.7708)，与作者 README 一致。 ... ok
+test_3_sch_attr_merge_board_isolated_lcsc_coverage (test_real_projects.TestRealOpenSourceProjects.test_3_sch_attr_merge_board_isolated_lcsc_coverage)
+按板隔离合并原理图属性后真实 LCSC 覆盖 33/48 (0.6875)，不跨板串味。 ... ok
 test_4_real_net_issues_match_author_readme (test_real_projects.TestRealOpenSourceProjects.test_4_real_net_issues_match_author_readme)
 单脚网络 BUSY/IRQ/RXEN 与作者 README『未使用/预留』一致，异常 $ 网络被检出。 ... ok
 test_5_unrouted_and_empty_pcb_projects_scored_honestly (test_real_projects.TestRealOpenSourceProjects.test_5_unrouted_and_empty_pcb_projects_scored_honestly)
@@ -105,22 +127,27 @@ test_3_unknown_check_name_rejected (test_usability.TestUsability.test_3_unknown_
 --only 拼错能力名时明确报错并列出可用能力。 ... ok
 test_4_csv_has_utf8_bom_for_excel (test_usability.TestUsability.test_4_csv_has_utf8_bom_for_excel)
 所有 CSV 带 UTF-8 BOM，Windows Excel 双击打开中文不乱码。 ... ok
-test_5_author_bom_crosscheck_exact_match (test_usability.TestUsability.test_5_author_bom_crosscheck_exact_match)
-作者 BOM 核对按位号精确匹配，不被 C1∈C15134 之类子串虚高。 ... ok
+test_5_author_bom_crosscheck_matches_its_board (test_usability.TestUsability.test_5_author_bom_crosscheck_matches_its_board)
+作者 BOM 按位号精确匹配并按板识别：13/13 对应 v1 prototype，不与 v2.1 混算。 ... ok
 test_6_report_is_human_readable_and_transparent (test_usability.TestUsability.test_6_report_is_human_readable_and_transparent)
 中文报告含评分构成表与异常明细，不再 dump 原始 dict。 ... ok
 test_7_rerun_cleans_own_artifacts_only (test_usability.TestUsability.test_7_rerun_cleans_own_artifacts_only)
 输出到同一目录时清理本工具旧产物，不删除用户自己的文件。 ... ok
 test_8_help_doctor_and_package_entry (test_usability.TestUsability.test_8_help_doctor_and_package_entry)
 --help 含示例与话题，--doctor 返回结构化 JSON，包提供 console script。 ... ok
+test_9_out_path_is_file_friendly_error (test_usability.TestUsability.test_9_out_path_is_file_friendly_error)
+-o 指向已存在文件时给出中文错误，不抛 Traceback。 ... E:\work buddy\2026-12-24-11-22-22\panelguard\tests\test_usability.py:142: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\huipu\\AppData\\Local\\Temp\\tmpwlfe1u2z\\out.txt' mode='r' encoding='utf-8'>
+  self.assertEqual(open(target, encoding="utf-8").read(), "占用")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 2.142s
+Ran 28 tests in 2.520s
 
 OK
 
 ===== [errors] =====
-$ 使用者误操作：路径不存在 / 非工程文件 / 能力名拼错
+$ 使用者误操作：路径不存在 / 非工程文件 / 能力名拼错 / -o 指向文件
 $ python3 -m panelguard.cli not_exist.eprj3
 [错误] 找不到工程路径：not_exist.eprj3
 提示：用 --list 查看能力，用 --doctor 检查 EDA 环境。
@@ -134,4 +161,29 @@ $ python3 -m panelguard.cli README.md
 $ python3 -m panelguard.cli benchmarks\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3 --only bom_readines
 [错误] 未知能力：bom_readines；可用能力：bom_readiness, sch_pcb_consistency, net_integrity, fabrication_profile, replication_report
 提示：用 --list 查看能力，用 --doctor 检查 EDA 环境。
+
+$ python3 -m panelguard.cli benchmarks\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3 -o README.md
+[错误] 输出路径已存在且不是目录：E:\work buddy\2026-12-24-11-22-22\panelguard\README.md
+
+===== [multiboard] =====
+$ 按板核对真实产物：v1 与 v2.1 同名位号 C2/R5 不再串味
+$ cat demo/out_gps/bom_replication.csv  # 关键位号
+PCB1,C2,10uF,CL21A106KAYNNNE,C15850,C0805,2,可直接下单(C号),,,,
+PCB1,R5,1MΩ,0603WAF1004T5E,C22935,R0603,2,可直接下单(C号),,,,
+PCB_meshtastic nrf52840 prototype,C2,,,,PROMICRO NRF52840,26,可按型号检索,nRF52840 核心板模块（ProMicro 兼容，26 引脚方形焊盘，板载 USB-C、天线、LED）,ProMicro nRF52840 方形焊盘-BBB,,核心 MCU。必须选用 3.3V 版；引脚定义见 docs/hardware/pinout.md
+PCB_meshtastic nrf52840 prototype,R5,,,,R0805,2,可按型号检索,分压电阻（BAT 侧）,200kΩ 1% 0805,,与 R6 组成 0.6 分压比，ADC 端最大约 2.5V @ 4.2V
+PCB_meshtastic nrf52840 prototype,U11,,LIS3DHTR,,LGA-16_L3.0-W3.0-P0.50-TL,16,可按作者BOM下单(C号),三轴加速度计（运动 / 静止检测，用于 GPS 功耗管理）,LIS3DHTR,C15134,I2C，地址 0x18；INT1/INT2 未连接，固件采用轮询
+
+$ cat demo/out_gps/lcsc_order_list.csv  # 按板+C号合并数量
+板,立创编号,数量,位号,值/描述,封装,来源
+PCB1,C15134,1,U2B,,LGA-16_L3.0-W3.0-P0.50-TL,工程属性
+PCB1,C15850,4,"C1, C2, C7, C10",10uF,C0805,工程属性
+PCB1,C1711,5,"C4, C5, C6, C8, C9",100nF,C0805,工程属性
+PCB1,C1779,1,C3,4.7uF,C0805,工程属性
+PCB1,C189624,1,U2A,,LGA-12_L2.0-W2.0-P0.50-BL,工程属性
+PCB1,C20165746,1,R1,100Ω,R0603,工程属性
+PCB1,C21190,1,R14,1kΩ,R0603,工程属性
+
+$ cat demo/out_gps/author_bom_diff.csv  # 作者 BOM 关键备注
+PCB_meshtastic nrf52840 prototype,C2,两边都有,,,nRF52840 核心板模块（ProMicro 兼容，26 引脚方形焊盘，板载 USB-C、天线、LED）,ProMicro nRF52840 方形焊盘-BBB,,核心 MCU。必须选用 3.3V 版；引脚定义见 docs/hardware/pinout.md
 

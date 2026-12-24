@@ -90,15 +90,32 @@ def load_real_runs() -> list[dict]:
     err_lines = []
     for bad in (["not_exist.eprj3"],
                 [os.path.join(ROOT, "README.md")],
-                [GPS, "--only", "bom_readines"]):
+                [GPS, "--only", "bom_readines"],
+                [GPS, "-o", os.path.join(ROOT, "README.md")]):
         c, o = run([sys.executable, "-m", "panelguard.cli", *bad], allow_fail=True)
         err_lines += [c] + o.splitlines() + [""]
-    runs["errors"] = ("$ 使用者误操作：路径不存在 / 非工程文件 / 能力名拼错", "\n".join(err_lines).rstrip())
+    runs["errors"] = ("$ 使用者误操作：路径不存在 / 非工程文件 / 能力名拼错 / -o 指向文件",
+                      "\n".join(err_lines).rstrip())
 
-    with open(os.path.join(DEMO, "net_issues.csv"), "w", encoding="utf-8") as f:
-        f.write(open(os.path.join(OUT_GPS, "net_issues.csv"), encoding="utf-8").read())
-    with open(os.path.join(DEMO, "sch_pcb_diff.csv"), "w", encoding="utf-8") as f:
-        f.write(open(os.path.join(OUT_GPS, "sch_pcb_diff.csv"), encoding="utf-8").read())
+    bom_lines = open(os.path.join(OUT_GPS, "bom_replication.csv"), encoding="utf-8-sig").read().rstrip().splitlines()
+    order_lines = open(os.path.join(OUT_GPS, "lcsc_order_list.csv"), encoding="utf-8-sig").read().rstrip().splitlines()
+    diff_lines = open(os.path.join(OUT_GPS, "author_bom_diff.csv"), encoding="utf-8-sig").read().rstrip().splitlines()
+    key_bom = [l for l in bom_lines if ",C2," in l or ",R5," in l or ",U11," in l]
+    key_diff = [l for l in diff_lines if ",C2," in l]
+    runs["multiboard"] = (
+        "$ 按板核对真实产物：v1 与 v2.1 同名位号 C2/R5 不再串味",
+        "\n".join(
+            ["$ cat demo/out_gps/bom_replication.csv  # 关键位号"]
+            + key_bom
+            + ["", "$ cat demo/out_gps/lcsc_order_list.csv  # 按板+C号合并数量"]
+            + order_lines[:8]
+            + ["", "$ cat demo/out_gps/author_bom_diff.csv  # 作者 BOM 关键备注"]
+            + key_diff))
+
+    with open(os.path.join(DEMO, "net_issues.csv"), "w", encoding="utf-8-sig") as f:
+        f.write(open(os.path.join(OUT_GPS, "net_issues.csv"), encoding="utf-8-sig").read())
+    with open(os.path.join(DEMO, "sch_pcb_diff.csv"), "w", encoding="utf-8-sig") as f:
+        f.write(open(os.path.join(OUT_GPS, "sch_pcb_diff.csv"), encoding="utf-8-sig").read())
     with open(os.path.join(DEMO, "demo_run.log"), "w", encoding="utf-8") as f:
         f.write("PanelGuard 演示视频真实运行日志（逐条命令与原始标准输出）\n")
         f.write("话题: " + TAG + "\n\n")
@@ -244,7 +261,7 @@ def intro_frames(total):
         rounded(d, (76, 392, 430, 424), 8, (24, 52, 74))
         d.text((90, 397), TAG, font=F_BADGE, fill=(125, 211, 252))
         if f > 45:
-            d.text((76, 470), "11 个真实开源工程  ·  64 条人工核验真值  ·  19 个可运行测试", font=F_BODY, fill=GREEN)
+            d.text((76, 470), "11 个真实开源工程  ·  64 条人工核验真值  ·  28 个可运行测试", font=F_BODY, fill=GREEN)
         frames.append(im)
     return frames
 
@@ -256,7 +273,8 @@ def pain_frames(total):
         "复刻者痛点 2：作者附带的 BOM.csv 与当前板子位号对不上，照抄容易贴错料",
         "复刻者痛点 3：原理图与 PCB 改版遗留位号不一致，单脚悬空/异常网络看不出来",
         "复刻者痛点 4：板厚、层数、最小线宽/过孔、叠层只能翻文档或手动逐条数",
-        "PanelGuard 做法：读真实工程 → 五项静态体检 → 输出可直接配料的 BOM 与中文报告",
+        "复刻者痛点 5：工程含 v1/v2.1 多块板，同名位号是不同器件，混板配料必买错料",
+        "PanelGuard 做法：按板隔离属性 → 五项静态体检 → 分板下单清单与中文报告",
     ]
     for f in range(135):
         im, d = base_frame(2, total, "使用场景：开源硬件复刻下单前的一次体检")
@@ -277,11 +295,11 @@ def end_frames(total):
         "$ python3 -m panelguard.cli \"<project>.eprj3\" -o out",
         "",
         "五项能力（可插拔 Engine + BaseCheck）：",
-        "  bom_readiness        合并 SCH/PCB 属性，输出分档采购 BOM 并核对作者 BOM.csv",
+        "  bom_readiness        按板隔离合并属性，输出分板采购/按C号合并下单清单，核对作者BOM",
         "  sch_pcb_consistency  位号一致性、漏装/多出、同板重号",
         "  net_integrity        单脚悬空网络、异常网络名、未连接焊盘",
-        "  fabrication_profile  层数/板框/最小线宽过孔/铺铜/叠层",
-        "  replication_report   0-100 可复刻性评分与中文行动清单",
+        "  fabrication_profile  层数/最小线宽过孔(mil+mm)/铺铜/叠层",
+        "  replication_report   0-100 可复刻性评分（阻断错误封顶59）与中文行动清单",
         "",
         "诚实边界：",
         "  · 64/64 仅代表本次人工核验的 64 条真值断言，不等于任意工程泛化准确率",
@@ -289,9 +307,9 @@ def end_frames(total):
         "  · 复现：python3 benchmarks/fetch_benchmarks.py && python3 benchmarks/run_benchmark.py",
         "  · 复现：python3 -m unittest discover -s tests -v",
         "",
-        "使用者走查：修复 8 类实测问题（BOM 精确匹配 / 中文报错 / Excel 编码 / 评分透明）",
+        "使用者走查：修复 11 类实测问题（多板防错料 / 作者BOM补料 / 按C号下单 / 中文报错 / 评分封顶）",
         "",
-        "GitHub 开源交付 · 中文 README · ACCEPTANCE.md · 连续真实 Commit · 19 个测试",
+        "GitHub 开源交付 · 中文 README · ACCEPTANCE.md · 连续真实 Commit · 28 个测试",
         TAG,
     ]
     lines = wrap_lines(lines)
@@ -305,7 +323,7 @@ def end_frames(total):
 
 def build():
     runs = load_real_runs()
-    total = 9
+    total = 10
     frames = []
     frames += intro_frames(total)
     frames += pain_frames(total)
@@ -315,34 +333,39 @@ def build():
     frames += terminal_step(4, total, "真实工程体检：nrf52840 gps tracker（Enter-tainer）",
                             lines_for(runs, "gps", [
                                 "",
-                                "产物 6 个：bom_replication.csv / sch_pcb_diff.csv / net_issues.csv",
-                                "          fabrication_profile.json / replication_report.md / report.json",
+                                "产物 8 个：bom_replication.csv / lcsc_order_list.csv / author_bom_diff.csv",
+                                "          sch_pcb_diff.csv / net_issues.csv / fabrication_profile.json",
+                                "          replication_report.md / report.json",
                                 "",
-                                "关键检出：37/48 有立创 C 号 · ANT 位号差异 · 5 个单脚网络 · 2 个异常网络名",
+                                "关键检出：33/48 工程内 C 号 · ANT 位号差异 · 5 个单脚网络 · 2 个异常网络名",
                             ]),
-                            175, caption="79/100 需补料/核对后下单 · 作者 BOM 精确实配 13/44 (29.5%)")
+                            175, caption="76/100 需补料/核对后下单 · 作者 BOM 13/13 对应 v1 板")
 
-    abn = (lines_for(runs, "case1") + ["", "—— 条件变化 2：有真实板但无立创编号 ——", ""]
+    frames += terminal_step(5, total, "多板防错料：按板隔离属性，杜绝 v1/v2.1 同名位号买错料",
+                            lines_for(runs, "multiboard"), 195,
+                            caption="v1 C2=核心板模块 / v2.1 C2=10uF · 按板+C号合并数量，直接下单")
+
+    abn = (lines_for(runs, "case1") + ["", "—— 条件变化 2：有真实板但无立创编号/阻断错误 ——", ""]
            + lines_for(runs, "breath") + ["", "—— 异常明细（真实 net_issues.csv 节选）——", ""]
            + ["$ cat demo/out_gps/net_issues.csv"]
-           + open(os.path.join(OUT_GPS, "net_issues.csv"), encoding="utf-8").read().rstrip().splitlines()
+           + open(os.path.join(OUT_GPS, "net_issues.csv"), encoding="utf-8-sig").read().rstrip().splitlines()
            + ["", "$ cat demo/out_gps/sch_pcb_diff.csv"]
-           + open(os.path.join(OUT_GPS, "sch_pcb_diff.csv"), encoding="utf-8").read().rstrip().splitlines())
-    frames += terminal_step(5, total, "条件变化与异常处理：纯原理图 / 缺料 / 异常网络",
-                            abn, 225, caption="条件变化时诚实给出 20/100 与 60/100，并逐条列出异常")
+           + open(os.path.join(OUT_GPS, "sch_pcb_diff.csv"), encoding="utf-8-sig").read().rstrip().splitlines())
+    frames += terminal_step(6, total, "条件变化与异常处理：纯原理图 / 缺料 / 异常网络",
+                            abn, 225, caption="阻断错误评分封顶 59，纯原理图 20/100，并逐条列出异常")
 
-    frames += terminal_step(6, total, "使用者视角走查：错误输入不产伪结果",
+    frames += terminal_step(7, total, "使用者视角走查：错误输入不产伪结果",
                             lines_for(runs, "errors") + [
                                 "",
-                                "实测修复：作者 BOM 精确匹配 13/44 (29.5%) · CSV UTF-8 BOM · 评分构成透明",
+                                "实测修复：多板防错料 · 作者BOM按板补料 · 按C号下单 · CSV UTF-8 BOM · 评分封顶",
                             ], 125,
-                            caption="路径不存在/非法文件/能力名拼错均给出中文提示与退出码 2")
-    frames += terminal_step(7, total, "真实工程基准：11 个公开工程 · 64 条人工核验真值",
+                            caption="路径不存在/非法文件/能力名拼错/-o指向文件均给出中文提示与退出码 2")
+    frames += terminal_step(8, total, "真实工程基准：11 个公开工程 · 64 条人工核验真值",
                             lines_for(runs, "benchmark"), 125,
                             caption="64/64 命中（仅代表本次人工核验集合，非任意工程泛化准确率）")
-    frames += terminal_step(8, total, "可运行测试：19 个 unittest 全部通过",
+    frames += terminal_step(9, total, "可运行测试：28 个 unittest 全部通过",
                             lines_for(runs, "tests"), 115,
-                            caption="5 解析核心 + 6 真实工程 + 8 使用者场景回归测试")
+                            caption="5 解析核心 + 6 真实工程 + 9 使用者场景 + 8 多板防错料")
     frames += end_frames(total)
 
     out_mp4 = os.path.join(DEMO, "panelguard_demo.mp4")
