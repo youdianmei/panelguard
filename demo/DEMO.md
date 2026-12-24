@@ -8,13 +8,13 @@
 ## 分镜（全部来自真实运行，不使用预设结果）
 
 1. **使用场景与痛点**：电源走线发烫、凭经验加宽撞到邻线导致 DRC 爆红；现有工具只回答「有没有违例」，不回答「多少度、能加到多宽」。
-2. **工程与 CLI 环境**：`lceda-pro doctor`、真实 `gps_tracker` v1 `.eprj3`，说明电流由用户显式给出。
+2. **工程与 CLI 环境**：`lceda-pro doctor`、`python -m panelguard.inspect` 列出真实板/网络/焊盘，说明电流由用户显式给出。
 3. **CLI 焊盘校准**：`open --headless` → `openDocument` → `getAllPinsByPrimitiveId` 读出 148 个精确焊盘坐标；`pcb_Drc.checkDetailed` 基线 `passed / 0`。
 4. **载流温升求解**：`VBAT 1A`（`U1:1 → J1:1`）→ 13 段 / 9.58 mΩ / 8.81 ℃；`3A` → 40.08 ℃、瓶颈 20 mil，IPC-2221 建议 197.0 mil（10 ℃ 目标）。
 5. **工艺约束与 DRC 门禁**：197 mil 直接写回 → 原生 DRC **19 项 Safe Spacing 违规**；静态间距折算 31.26 mil → 4 项；DRC 反馈迭代至 21.2 mil → 仍剩 1 项间距 + 2 项 L2 No Connection，**未收敛**。
 6. **诚实结论**：该板现有布局下无法靠单纯加宽同时满足 10 ℃ 与 DRC，应改布局/并铜/降流；工具拒绝把未过 DRC 的副本标为可用。
-7. **HTML 报告**：板级 SVG 温升路径图、逐段明细、热目标 vs 工艺约束、DRC 迭代记录、假设与边界。
-8. **适配性与测试**：11 个真实工程适配（纯原理图/空 PCB/不连通诚实拒绝编造）；42 个 unittest 全部通过；复现命令与诚实边界。
+7. **HTML 报告与模型解读**：板级 SVG 温升路径图、逐段明细、热目标 vs 工艺约束、DRC 迭代记录、假设与边界；本地 `qwen3:8b` 解读已核验数值并过 5 项确定性验收（`benchmarks/model_compatibility.json` 记录 2/2 通过）。
+8. **适配性与测试**：11 个真实工程 + BREATH-555 直接试用（纯原理图/空 PCB/不连通诚实拒绝编造）；48 个 unittest 全部通过；复现命令与诚实边界。
 
 ## 诚实边界
 

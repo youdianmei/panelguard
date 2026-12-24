@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "panelguard"
 version = "0.3.0"
-description = "开源硬件复刻体检引擎 — 读取嘉立创 EDA 真实 .eprj3 工程，下单前查清 BOM、一致性与制造参数"
+description = "板级载流温升与工艺约束快速求解器 — 基于嘉立创 EDA CLI 与 .eprj3 的确定性物理近似 + 原生 DRC 闭环"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}

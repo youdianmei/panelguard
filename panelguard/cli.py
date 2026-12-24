@@ -76,7 +76,7 @@ def _brief_metrics(name: str, m: Dict) -> str:
 def _build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="panelguard",
-        description="开源硬件复刻体检引擎 —— 读取嘉立创 EDA 真实 .eprj3 工程，下单前查清能否买齐料",
+        description="底座工程信息体检（早期能力）；主线载流温升求解请用 python -m panelguard 或 python -m panelguard.solver",
         epilog=(
             "常用示例：\n"
             "  python -m panelguard.cli --list\n"

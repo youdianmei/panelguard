@@ -1,0 +1,261 @@
+{
+  "board": "94972ddd6cd3ee9d",
+  "net": "VBUS",
+  "amps": 0.5,
+  "source": "R5:1",
+  "sink": "USB1:B4A9",
+  "source_xy": [
+    2190.3,
+    1920.0
+  ],
+  "sink_xy": [
+    1273.5,
+    1455.5
+  ],
+  "copper_oz": 1.0,
+  "copper_oz_assumed": true,
+  "external_layers": true,
+  "target_delta_t_c": 10.0,
+  "total_resistance_mohm": 70.233,
+  "max_delta_t_c": 5.16,
+  "bottleneck": {
+    "record_id": "f6d7cf5dfead73b1",
+    "line_no": 1821,
+    "layer": 1,
+    "width_mil": 10.0,
+    "length_mil": 63.71010885291265,
+    "resistance_mohm": 3.1378846791343844,
+    "current_a": 0.5,
+    "delta_t_c": 5.156528171960614,
+    "recommended_width_mil": 3.3577119367485526,
+    "x1": 2145.2946,
+    "y1": 1965.045,
+    "x2": 2190.3444,
+    "y2": 1919.9951
+  },
+  "segments": [
+    {
+      "record_id": "f6d7cf5dfead73b1",
+      "line_no": 1821,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 63.71010885291265,
+      "resistance_mohm": 3.1378846791343844,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 2145.2946,
+      "y1": 1965.045,
+      "x2": 2190.3444,
+      "y2": 1919.9951
+    },
+    {
+      "record_id": "f264dd0d2d466e8d",
+      "line_no": 1820,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 269.90940000000023,
+      "resistance_mohm": 13.293723496371564,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1875.3852,
+      "y1": 1965.045,
+      "x2": 2145.2946,
+      "y2": 1965.045
+    },
+    {
+      "record_id": "01faf2ccd1f049cd",
+      "line_no": 1819,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 63.7101088529128,
+      "resistance_mohm": 3.137884679134392,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1830.3354,
+      "y1": 1919.9951,
+      "x2": 1875.3852,
+      "y2": 1965.045
+    },
+    {
+      "record_id": "2d19b4ee154c5786",
+      "line_no": 1938,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 198.04950000000008,
+      "resistance_mohm": 9.754440903483314,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1830.3354,
+      "y1": 1919.9951,
+      "x2": 1830.3354,
+      "y2": 1721.9456
+    },
+    {
+      "record_id": "7957cb7fd89c9071",
+      "line_no": 1936,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 91.6597999999999,
+      "resistance_mohm": 4.51447795791001,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1830.3354,
+      "y1": 1721.9456,
+      "x2": 1738.6756,
+      "y2": 1721.9456
+    },
+    {
+      "record_id": "e215707f7710cb52",
+      "line_no": 1937,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 53.81068462694,
+      "resistance_mohm": 2.6503128923297665,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1738.6756,
+      "y1": 1721.9456,
+      "x2": 1700.6257,
+      "y2": 1759.9955
+    },
+    {
+      "record_id": "b2d627b735cfaa0c",
+      "line_no": 1934,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 166.01960000000008,
+      "resistance_mohm": 8.176886975326564,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1534.6061,
+      "y1": 1759.9955,
+      "x2": 1700.6257,
+      "y2": 1759.9955
+    },
+    {
+      "record_id": "0d1824ae33d48b7a",
+      "line_no": 1933,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 77.22999050919265,
+      "resistance_mohm": 3.803773190028233,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1479.9962,
+      "y1": 1705.3857,
+      "x2": 1534.6061,
+      "y2": 1759.9955
+    },
+    {
+      "record_id": "b947b851d1a8da75",
+      "line_no": 1935,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 225.11950000000002,
+      "resistance_mohm": 11.08770715892598,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1479.9962,
+      "y1": 1480.2662,
+      "x2": 1479.9962,
+      "y2": 1705.3857
+    },
+    {
+      "record_id": "2e7c9ddf476386a3",
+      "line_no": 1925,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 13.589899999999943,
+      "resistance_mohm": 0.6693370921625517,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1466.4063,
+      "y1": 1480.2662,
+      "x2": 1479.9962,
+      "y2": 1480.2662
+    },
+    {
+      "record_id": "91454f84acf3efa5",
+      "line_no": 1924,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 35.029999229374965,
+      "resistance_mohm": 1.7253164351942516,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1441.6363,
+      "y1": 1455.4963,
+      "x2": 1466.4063,
+      "y2": 1480.2662
+    },
+    {
+      "record_id": "02a59335dafa8f03",
+      "line_no": 1923,
+      "layer": 1,
+      "width_mil": 10.0,
+      "length_mil": 168.1395,
+      "resistance_mohm": 8.281297434687954,
+      "current_a": 0.5,
+      "delta_t_c": 5.156528171960614,
+      "recommended_width_mil": 3.3577119367485526,
+      "x1": 1273.4968,
+      "y1": 1455.4963,
+      "x2": 1441.6363,
+      "y2": 1455.4963
+    }
+  ],
+  "assumptions": [
+    "工程未标明铜厚，按 1 oz 假设",
+    "电流沿最小电阻单路径流动；未做多负载并联分流、过孔载流与铜皮散热建模",
+    "采用 IPC-2221 经验公式，只作静态近似，不替代热仿真与 EDA DRC",
+    "焊盘板坐标由嘉立创 EDA CLI getAllPinsByPrimitiveId 实测读取，未自行推算",
+    "未指定源/汇，自动选取最大连续走线分量内距离最远的一对焊盘作为供电路径端点"
+  ],
+  "warnings": [
+    "LAYER_PHYS 未给出铜厚，结果依赖 1 oz 假设"
+  ],
+  "cli_drc": {
+    "state": "failed",
+    "totalCount": 1,
+    "failedItems": 0,
+    "violations": [
+      {
+        "ruleName": "Import Changes",
+        "errorType": "Netlist Error",
+        "layerIds": [],
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "obj1": "",
+        "obj1Type": "Schematic Netlist",
+        "obj2Type": "PCB Netlist",
+        "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+        "globalIndex": "err0"
+      }
+    ]
+  },
+  "cli_pads_count": 89,
+  "source_file": "benchmarks/data/qingpingdiao/benchmarks/case9_breath555_real_board\\pcb\\PCB1.epcb2",
+  "baseline_validation": {
+    "error": 5,
+    "warning": 0,
+    "info": 1,
+    "byCode": {
+      "SCHEMA_REQUIRED": 5,
+      "REF_UNVERIFIABLE": 1
+    }
+  },
+  "report_html": "solver_out\\载流温升报告.html"
+}

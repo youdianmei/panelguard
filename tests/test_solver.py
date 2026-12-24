@@ -92,7 +92,8 @@ class TestThermalSolver(unittest.TestCase):
             self.assertTrue(wb.get("no_new_errors", False))
             self.assertTrue(os.path.isfile(wb["output_file"]))
             self.assertTrue(os.path.isfile(out["report_html"]))
-            self.assertIn("热目标与工艺约束", open(out["report_html"], encoding="utf-8").read())
+            with open(out["report_html"], encoding="utf-8") as f:
+                self.assertIn("热目标与工艺约束", f.read())
         finally:
             shutil.rmtree(tmp)
 

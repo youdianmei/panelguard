@@ -82,7 +82,8 @@ class TestMultiBoardReplication(unittest.TestCase):
         self.assertIn("CROSS_BOARD_SAME_DESIGNATOR", codes)
         self.assertIn("REFDES_FOOTPRINT_SUSPECT", codes)
         self.assertIn("AUTHOR_BOM_BOARD", codes)
-        md = open(os.path.join(self.tmp.name, "replication_report.md"), encoding="utf-8").read()
+        with open(os.path.join(self.tmp.name, "replication_report.md"), encoding="utf-8") as f:
+            md = f.read()
         self.assertIn("多板工程 · 防混料提醒", md)
 
     def test_4_author_bom_supplies_selection_notes(self):
@@ -125,7 +126,8 @@ class TestMultiBoardReplication(unittest.TestCase):
 
     def test_7_fabrication_profile_has_mm_units(self):
         """制造参数同时给出 mil 与 mm，避免复刻者手工换算。"""
-        data = json.load(open(os.path.join(self.tmp.name, "fabrication_profile.json"), encoding="utf-8"))
+        with open(os.path.join(self.tmp.name, "fabrication_profile.json"), encoding="utf-8") as f:
+            data = json.load(f)
         for board in data.values():
             self.assertIn("min_track_width_mm", board)
             self.assertAlmostEqual(board["min_track_width_mil"] * 0.0254,

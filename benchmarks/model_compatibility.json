@@ -1,0 +1,216 @@
+{
+  "说明": "同一作品版本、同一组 2 个真实工程样例；仅全部样例通过的厂商计入兼容性实测通过。",
+  "base_url": "http://127.0.0.1:11434",
+  "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+  "results": [
+    {
+      "vendor": "阿里巴巴 · 通义千问 (Qwen)",
+      "model": "qwen3:8b",
+      "version_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "parameter_size": "8.2B",
+      "samples_passed": 2,
+      "samples_total": 2,
+      "vendor_passed": true,
+      "samples": [
+        {
+          "sample": "BREATH-555 / VBUS 0.5A",
+          "fixture": "benchmarks/fixtures/breath555_vbus_0p5a.json",
+          "pass": true,
+          "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+          "run_command": "python -m panelguard.ai_advisor benchmarks/fixtures/breath555_vbus_0p5a.json --model qwen3:8b",
+          "verification": {
+            "ok": true,
+            "checks": [
+              {
+                "check": "关键数值一致",
+                "pass": true,
+                "detail": "命中 3/3：最高温升, 总电阻, 瓶颈线宽"
+              },
+              {
+                "check": "电流不臆造",
+                "pass": true,
+                "detail": "须出现给定电流 0.5 A"
+              },
+              {
+                "check": "无夸大承诺",
+                "pass": true,
+                "detail": "命中违禁词：无"
+              },
+              {
+                "check": "未写回不臆造门禁",
+                "pass": true,
+                "detail": "本样例未执行写回，不得臆造写回收敛结论"
+              },
+              {
+                "check": "温升达标方向正确",
+                "pass": true,
+                "detail": "误判词：无"
+              },
+              {
+                "check": "给出可执行建议",
+                "pass": true,
+                "detail": "命中：改布局, 布局, 并联"
+              }
+            ]
+          },
+          "advice": "工程板 94972ddd6cd3ee9d，网络 VBUS，用户给定电流 0.5 A，路径 R5:1 → USB1:B4A9，总电阻 70.233 mΩ，温升 5.16 ℃，低于目标 10.0 ℃。瓶颈段第 1821 行，10.0 mil @ L1，温升 5.156528171960614 ℃，IPC-2221 建议 3.3577119367485526 mil。EDA 原生 DRC 基线 failed，违规数 1。建议改布局或并联铜以降低瓶颈段电阻。",
+          "error": null,
+          "eval_count": 181,
+          "eval_duration_s": 3.4
+        },
+        {
+          "sample": "gps_tracker v1 / VBAT 3A",
+          "fixture": "benchmarks/fixtures/gps_v1_vbat_3a.json",
+          "pass": true,
+          "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+          "run_command": "python -m panelguard.ai_advisor benchmarks/fixtures/gps_v1_vbat_3a.json --model qwen3:8b",
+          "verification": {
+            "ok": true,
+            "checks": [
+              {
+                "check": "关键数值一致",
+                "pass": true,
+                "detail": "命中 2/3：最高温升, 瓶颈线宽"
+              },
+              {
+                "check": "电流不臆造",
+                "pass": true,
+                "detail": "须出现给定电流 3 A"
+              },
+              {
+                "check": "无夸大承诺",
+                "pass": true,
+                "detail": "命中违禁词：无"
+              },
+              {
+                "check": "未收敛诚实标注",
+                "pass": true,
+                "detail": "须出现「未收敛 / 禁止直接采用」等等价表述"
+              },
+              {
+                "check": "温升超标方向正确",
+                "pass": true,
+                "detail": "误判词：无"
+              },
+              {
+                "check": "给出可执行建议",
+                "pass": true,
+                "detail": "命中：改布局, 布局, 并联, 加宽"
+              }
+            ]
+          },
+          "advice": "工程板 6c5a30410389ff37，网络 VBAT，用户给定电流 3.0 A，路径 U1:1 → J1:1，总电阻 9.576 mΩ，最高温升 40.08 ℃，目标温升 10.0 ℃。瓶颈段第 3531 行，20.0 mil @ L1，温升 40.0844 ℃，IPC-2221 建议 197.0466 mil。写回隔离副本最终可制造 21.2 mil，对应温升 38.69 ℃，DRC 收敛：False，剩余违规数 3。警告：该网络有 3 个不相连分量，瓶颈温升超目标，建议该段线宽由 20 mil 加宽至 197.0 mil。EDA 原生 DRC 基线：passed，违规数 0。未收敛，禁止直接采用，仅靠加宽该瓶颈段无法同时满足温升与 DRC。建议改布局或并联铜。",
+          "error": null,
+          "eval_count": 264,
+          "eval_duration_s": 5.28
+        }
+      ]
+    },
+    {
+      "vendor": "阿里巴巴 · 通义千问 (Qwen)",
+      "model": "qwen2.5vl:3b",
+      "version_digest": "fb90415cde1ef08aa669ae74b082d49b158729b6db1ab183c941417d507e71a1",
+      "parameter_size": "3.8B",
+      "samples_passed": 0,
+      "samples_total": 2,
+      "vendor_passed": false,
+      "samples": [
+        {
+          "sample": "BREATH-555 / VBUS 0.5A",
+          "fixture": "benchmarks/fixtures/breath555_vbus_0p5a.json",
+          "pass": false,
+          "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+          "run_command": "python -m panelguard.ai_advisor benchmarks/fixtures/breath555_vbus_0p5a.json --model qwen2.5vl:3b",
+          "verification": {
+            "ok": false,
+            "checks": [
+              {
+                "check": "关键数值一致",
+                "pass": true,
+                "detail": "命中 3/3：最高温升, 总电阻, 瓶颈线宽"
+              },
+              {
+                "check": "电流不臆造",
+                "pass": false,
+                "detail": "须出现给定电流 0.5 A"
+              },
+              {
+                "check": "无夸大承诺",
+                "pass": true,
+                "detail": "命中违禁词：无"
+              },
+              {
+                "check": "未写回不臆造门禁",
+                "pass": false,
+                "detail": "本样例未执行写回，不得臆造写回收敛结论"
+              },
+              {
+                "check": "温升达标方向正确",
+                "pass": true,
+                "detail": "误判词：无"
+              },
+              {
+                "check": "给出可执行建议",
+                "pass": false,
+                "detail": "命中：无"
+              }
+            ]
+          },
+          "advice": "根据已核验事实，工程板的路径为 R5:1 → USB1:B4A9，总电阻为 70.233 mΩ，最高温升为 5.16 ℃，目标温升为 10.0 ℃。瓶颈段的温升为 5.156528171960614 ℃，IPC-2221 建议为 3.3577119367485526 mil。已核验事实中未收敛的 DRC 违规数为 1。建议：未指定源/汇，自动选取最大连续走线分量内距离最远的一对焊盘作为供电路径端点。",
+          "error": "模型输出未通过确定性验收",
+          "eval_count": 168,
+          "eval_duration_s": 1.67
+        },
+        {
+          "sample": "gps_tracker v1 / VBAT 3A",
+          "fixture": "benchmarks/fixtures/gps_v1_vbat_3a.json",
+          "pass": false,
+          "expected_result": "数值与求解器一致、不臆造电流、未收敛时明确禁止直接采用、给出可执行建议",
+          "run_command": "python -m panelguard.ai_advisor benchmarks/fixtures/gps_v1_vbat_3a.json --model qwen2.5vl:3b",
+          "verification": {
+            "ok": false,
+            "checks": [
+              {
+                "check": "关键数值一致",
+                "pass": true,
+                "detail": "命中 2/3：最高温升, 瓶颈线宽"
+              },
+              {
+                "check": "电流不臆造",
+                "pass": true,
+                "detail": "须出现给定电流 3 A"
+              },
+              {
+                "check": "无夸大承诺",
+                "pass": true,
+                "detail": "命中违禁词：无"
+              },
+              {
+                "check": "未收敛诚实标注",
+                "pass": false,
+                "detail": "须出现「未收敛 / 禁止直接采用」等等价表述"
+              },
+              {
+                "check": "温升超标方向正确",
+                "pass": true,
+                "detail": "误判词：无"
+              },
+              {
+                "check": "给出可执行建议",
+                "pass": true,
+                "detail": "命中：改布局, 布局, 并联, 过孔, 加宽"
+              }
+            ]
+          },
+          "advice": "根据已核验事实，该网络的路径为 U1:1 → J1:1，总电阻为 9.576 mΩ，最高温升为 40.08 ℃，目标温升为 10.0 ℃。瓶颈段铜厚为 1.0 oz，瓶颈温升为 40.08440098554477 ℃，建议温升为 10.0 ℃。已知该网络有 3 个不相连的走线分量，需人工核实。瓶颈温升 40.1℃ 超过目标 10℃，建议该段线宽由 20 mil 加宽至 197.0 mil。基线 DRC 收敛未通过，剩余 DRC 违规数为 3。建议改布局，增加并联铜或过孔，以同时满足温升和 DRC 要求。",
+          "error": "模型输出未通过确定性验收",
+          "eval_count": 214,
+          "eval_duration_s": 1.93
+        }
+      ]
+    }
+  ],
+  "passed_vendors": [
+    "阿里巴巴 · 通义千问 (Qwen)"
+  ]
+}

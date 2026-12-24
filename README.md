@@ -26,13 +26,20 @@
 # 1. 拉取 11 个公开真实 .eprj3 基准工程
 python benchmarks/fetch_benchmarks.py
 
-# 2. 完整闭环：CLI 焊盘校准 → 载流温升求解 → 间距约束 → 写回隔离副本 → 原生 DRC 复验 → HTML 报告
-python -m panelguard.solver \
+# 2. 先探查：这个工程有哪些板、哪些网络、走线多少（不需要猜 --net / --board）
+python -m panelguard.inspect "<工程>.eprj3"
+python -m panelguard.inspect "<工程>.eprj3" --net VBAT --cli   # 由 CLI 读出该网络精确位号:引脚与板坐标
+
+# 3. 完整闭环：CLI 焊盘校准 → 载流温升求解 → 间距约束 → 写回隔离副本 → 原生 DRC 复验 → HTML 报告
+python -m panelguard \
   "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" \
   --board 6c5a30410389ff37 --net VBAT --amps 3 --out solver_out
 
-# 3. 快速离线模式（无客户端也能跑，源/汇按走线端点估计）
-python -m panelguard.solver "<工程>.eprj3" --net VBAT --amps 3 --no-cli
+# 4. 快速离线模式（无客户端也能跑，源/汇按走线端点估计）
+python -m panelguard "<工程>.eprj3" --net VBAT --amps 3 --no-cli
+
+# 5. 可选：本地模型解读求解结果（模型不做物理计算，输出需过确定性验收）
+python -m panelguard.ai_advisor solver_out/run.json --model qwen3:8b
 ```
 
 可选参数：`--source U1:1 --sink J1:1`（CLI 校准后按真实位号:引脚精确指定）、`--target-dt 10`（目标温升 ℃）、`--no-writeback`（只求解不改文件）。
@@ -54,6 +61,10 @@ python -m panelguard.solver "<工程>.eprj3" --net VBAT --amps 3 --no-cli
 
 **诚实结论**：这块板在现有布局下，**无法靠单纯加宽这一瓶颈段同时满足 10 ℃ 与原生 DRC**。正确工程对策是调整布局、增加并联铜/过孔或降低电流。工具给出这个结论并拒绝把未过 DRC 的副本标为「可直接采用」——这正是闭环校验的价值，而不是输出一张好看的报告。
 
+### 第二块真实板验证：BREATH-555（VBUS 0.5 A）
+
+按上面同一条命令直接试用，无需任何预设参数：`python -m panelguard.inspect .../BREATH-555.eprj3 --net VBUS --cli` 读出 89 个精确焊盘；求解得 `R5:1 → USB1:B4A9` 13 段、70.233 mΩ、最高温升 5.16 ℃（低于 10 ℃ 目标，无需改版）；铜厚未标明则显式警告「按 1 oz 假设」；作者工程自带 1 项原生 `Netlist Error` 也如实转述，不掩盖。
+
 ### 11 个真实工程适配性
 
 - 5 块有电源走线的板全部求解成功（1 A 下总电阻 37–169 mΩ、最高温升 5.8–20.5 ℃）；
@@ -69,6 +80,8 @@ python -m panelguard.solver "<工程>.eprj3" --net VBAT --amps 3 --no-cli
 | `panelguard/solver.py` | 几何建模、最小电阻路径（Dijkstra）、IPC-2221 逐段温升与反解、静态间距上限估算、按记录 id 精确写回隔离副本、DRC 反馈迭代收敛、CLI `format validate` 复验 |
 | `panelguard/cli_bridge.py` | `open --headless` → 工程树就绪轮询 → `openDocument` 激活画布 → `getAllPinsByPrimitiveId` 精确焊盘板坐标 + `pcb_Drc.checkDetailed` 原生 DRC |
 | `panelguard/thermal_report.py` | 自包含 HTML：板级 SVG 温升路径图（按温升着色、源/汇/瓶颈标注）、逐段明细、热目标 vs 工艺约束、DRC 迭代记录 |
+| `panelguard/inspect.py` / `__main__.py` | 探查入口（列出板、网络、焊盘）与统一主入口 `python -m panelguard` |
+| `panelguard/ai_advisor.py` | 本地模型解读层：只喂求解器已核验证据，模型不参与物理计算；输出经 5 项确定性验收（数值一致、不臆造电流、未收敛诚实标注、达标方向正确、给出可执行建议） |
 | `panelguard/engine.py` / `checks/` / `newbie.py` | 早期复刻体检底座（BOM/网络/制造参数五项能力）仍保留并可运行，作为工程信息抽取与下游输出 |
 
 ## 安装与测试
@@ -79,7 +92,20 @@ python -m unittest discover -s tests -v
 python benchmarks/run_benchmark.py  # 11 工程 / 64 条复刻体检真值基准（底座回归）
 ```
 
-### 可运行测试案例与预期结果（共 42 个）
+## 模型接入与兼容性实测（本地 Ollama，无需 API key）
+
+模型**只负责解读**求解器给出的确定性证据，不计算电流、电阻、温升与 DRC；输出若与数值矛盾、臆造电流、把未收敛副本说成可直接采用，确定性验收器直接判不通过。
+
+同一作品版本、同一组 2 个真实工程样例（`benchmarks/fixtures/`）实测记录见 `benchmarks/model_compatibility.json`：
+
+| 厂商 / 模型 | 结果 | 说明 |
+|---|---|---|
+| 阿里巴巴 · 通义千问 `qwen3:8b` | **2/2 通过** | 计入兼容性实测通过厂商 |
+| 阿里巴巴 · 通义千问 `qwen2.5vl:3b` | 0/2 通过 | 漏报给定电流 / 误加写回结论，**不计入** |
+
+复现：`python benchmarks/model_compatibility.py`（仅测试本机已安装的 Ollama 模型；无模型时可用 `--check-only` 校验样例与验收器）。当前仅实测 1 家厂商，未虚报其他厂商。
+
+### 可运行测试案例与预期结果（共 48 个）
 
 | 案例 | 命令 | 预期结果 |
 |---|---|---|
@@ -89,7 +115,8 @@ python benchmarks/run_benchmark.py  # 11 工程 / 64 条复刻体检真值基准
 | 4 · 端到端与 HTML | `python -m unittest tests.test_solver.TestThermalSolver.test_4_end_to_end_cli_gate_output -v` | 生成 `载流温升报告.html` 与隔离副本，含「热目标与工艺约束」 |
 | 5 · 间距与 DRC 反馈 | `python -m unittest tests.test_solver.TestThermalSolver.test_5_static_spacing_and_drc_guidance -v` | 静态安全上限小于热力学建议；按 DRC 违规量折减线宽 |
 | 6 · CLI 真机校准 | `python -m unittest tests.test_solver.TestCliBridge -v` | 148 个精确焊盘、原生 DRC passed/0；`U1:1 → J1:1` 精确求解 |
-| 7 · 底座回归 | `python -m unittest discover -s tests -v` | 42 个测试全部 OK（原 35 个解析/复刻底座测试 + 7 个求解器测试） |
+| 7 · 模型解读验收 | `python -m unittest tests.test_ai_advisor -v`；`PANELGUARD_TEST_MODEL=qwen3:8b python -m unittest tests.test_ai_advisor -v` | 验收器拦截臆造电流、夸大承诺、未收敛误标、达标方向说反；设环境变量后真机调用本地 Qwen3 并全过 |
+| 8 · 底座回归 | `python -m unittest discover -s tests -v` | 48 个测试全部 OK（35 个底座 + 7 个求解器 + 6 个模型解读/探查） |
 
 ## 诚实边界
 
@@ -103,5 +130,6 @@ python benchmarks/run_benchmark.py  # 11 工程 / 64 条复刻体检真值基准
 
 - 赛道：工具生态赛道
 - 话题：`#嘉立创EDA AI生态热身赛`
+- 接入模型厂商（已实测）：阿里巴巴 · 通义千问 `qwen3:8b`（本地 Ollama，2/2 样例通过）
 - 开源协议：Apache-2.0
 - 立项与提交文案见 `demo/SUBMISSION.md`，验收表见 `ACCEPTANCE.md`

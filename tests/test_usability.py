@@ -139,7 +139,8 @@ class TestUsability(unittest.TestCase):
             self.assertEqual(rc, 2)
             self.assertIn("不是目录", err)
             self.assertNotIn("Traceback", err)
-            self.assertEqual(open(target, encoding="utf-8").read(), "占用")
+            with open(target, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "占用")
 
 
 if __name__ == "__main__":

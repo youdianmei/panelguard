@@ -1,0 +1,372 @@
+{
+  "board": "6c5a30410389ff37",
+  "net": "VBAT",
+  "amps": 3.0,
+  "source": "U1:1",
+  "sink": "J1:1",
+  "source_xy": [
+    3227.6,
+    -395.2
+  ],
+  "sink_xy": [
+    3465.0,
+    -639.6
+  ],
+  "copper_oz": 1.0,
+  "copper_oz_assumed": false,
+  "external_layers": true,
+  "target_delta_t_c": 10.0,
+  "total_resistance_mohm": 9.576,
+  "max_delta_t_c": 40.08,
+  "bottleneck": {
+    "record_id": "ec7e683b1de20c54",
+    "line_no": 3531,
+    "layer": 1,
+    "width_mil": 20.0,
+    "length_mil": 15.47602185576136,
+    "resistance_mohm": 0.3811166920720332,
+    "current_a": 3.0,
+    "delta_t_c": 40.08440098554477,
+    "recommended_width_mil": 197.04662634451023,
+    "x1": 3238.5432,
+    "y1": -384.2368,
+    "x2": 3227.6,
+    "y2": -395.18
+  },
+  "segments": [
+    {
+      "record_id": "ec7e683b1de20c54",
+      "line_no": 3531,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 15.47602185576136,
+      "resistance_mohm": 0.3811166920720332,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3238.5432,
+      "y1": -384.2368,
+      "x2": 3227.6,
+      "y2": -395.18
+    },
+    {
+      "record_id": "15a9133659c8ba4d",
+      "line_no": 3530,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 16.248700000000042,
+      "resistance_mohm": 0.4001448726415105,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3238.5432,
+      "y1": -367.9881,
+      "x2": 3238.5432,
+      "y2": -384.2368
+    },
+    {
+      "record_id": "26f9c89464d4d7e9",
+      "line_no": 3529,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 13.241847269924016,
+      "resistance_mohm": 0.32609730559134364,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3247.9066,
+      "y1": -358.6247,
+      "x2": 3238.5432,
+      "y2": -367.9881
+    },
+    {
+      "record_id": "25da1b0710b1ce3a",
+      "line_no": 3528,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 34.1868000000004,
+      "resistance_mohm": 0.84189336574747,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3282.0934,
+      "y1": -358.6247,
+      "x2": 3247.9066,
+      "y2": -358.6247
+    },
+    {
+      "record_id": "25a1c1b2a32bc267",
+      "line_no": 3527,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 13.241847269924016,
+      "resistance_mohm": 0.32609730559134364,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3291.4568,
+      "y1": -367.9881,
+      "x2": 3282.0934,
+      "y2": -358.6247
+    },
+    {
+      "record_id": "17742b1e5833cc22",
+      "line_no": 3526,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 16.248700000000042,
+      "resistance_mohm": 0.4001448726415105,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3291.4568,
+      "y1": -384.2368,
+      "x2": 3291.4568,
+      "y2": -367.9881
+    },
+    {
+      "record_id": "c646c3b1a76bbd27",
+      "line_no": 3525,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 15.47602185576136,
+      "resistance_mohm": 0.3811166920720332,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3302.4,
+      "y1": -395.18,
+      "x2": 3291.4568,
+      "y2": -384.2368
+    },
+    {
+      "record_id": "f466ed03ba19d763",
+      "line_no": 3522,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 2.7860007178748347,
+      "resistance_mohm": 0.06860880577727323,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3304.37,
+      "y1": -397.15,
+      "x2": 3302.4,
+      "y2": -395.18
+    },
+    {
+      "record_id": "f2dcd16313331a83",
+      "line_no": 3521,
+      "layer": 1,
+      "width_mil": 20.0,
+      "length_mil": 67.85000000000002,
+      "resistance_mohm": 1.6708924165457189,
+      "current_a": 3.0,
+      "delta_t_c": 40.08440098554477,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3304.37,
+      "y1": -465.0,
+      "x2": 3304.37,
+      "y2": -397.15
+    },
+    {
+      "record_id": "449963ae14084738",
+      "line_no": 3462,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 99.37,
+      "resistance_mohm": 1.6314082970488633,
+      "current_a": 3.0,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3304.37,
+      "y1": -564.37,
+      "x2": 3304.37,
+      "y2": -465.0
+    },
+    {
+      "record_id": "df23fa9d30788cad",
+      "line_no": 3461,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 94.32281202010466,
+      "resistance_mohm": 1.5485460212395992,
+      "current_a": 3.0,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3371.0663,
+      "y1": -631.0663,
+      "x2": 3304.37,
+      "y2": -564.37
+    },
+    {
+      "record_id": "c16ec21f66c49c90",
+      "line_no": 3460,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 85.39300000000003,
+      "resistance_mohm": 1.401940713594582,
+      "current_a": 3.0,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3456.4593,
+      "y1": -631.0663,
+      "x2": 3371.0663,
+      "y2": -631.0663
+    },
+    {
+      "record_id": "a984cbc7be3d6b4c",
+      "line_no": 3455,
+      "layer": 1,
+      "width_mil": 30.0,
+      "length_mil": 12.078373772159914,
+      "resistance_mohm": 0.19829686209881311,
+      "current_a": 3.0,
+      "delta_t_c": 31.34052159263416,
+      "recommended_width_mil": 197.04662634451023,
+      "x1": 3465.0,
+      "y1": -639.607,
+      "x2": 3456.4593,
+      "y2": -631.0663
+    }
+  ],
+  "assumptions": [
+    "铜厚按 LAYER_PHYS 解析为 1 oz（1 oz = 1.378 mil）",
+    "电流沿最小电阻单路径流动；未做多负载并联分流、过孔载流与铜皮散热建模",
+    "采用 IPC-2221 经验公式，只作静态近似，不替代热仿真与 EDA DRC",
+    "焊盘板坐标由嘉立创 EDA CLI getAllPinsByPrimitiveId 实测读取，未自行推算",
+    "该网络走线按实际铜连通性分为 3 个独立分量，只在同一连续走线分量内求解",
+    "未指定源/汇，自动选取最大连续走线分量内距离最远的一对焊盘作为供电路径端点"
+  ],
+  "warnings": [
+    "该网络有 3 个不相连的走线分量，分量间可能依赖铜皮或元件引脚连接，需人工核实",
+    "瓶颈温升 40.1℃ 超过目标 10℃，建议该段线宽由 20 mil 加宽至 197.0 mil"
+  ],
+  "cli_drc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": []
+  },
+  "cli_pads_count": 148,
+  "source_file": "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker\\pcb\\PCB1.epcb2",
+  "baseline_validation": {
+    "error": 9,
+    "warning": 1,
+    "info": 1,
+    "byCode": {
+      "SCHEMA_REQUIRED": 9,
+      "REF_DANGLING": 1,
+      "REF_UNVERIFIABLE": 1
+    }
+  },
+  "writeback": {
+    "changed_records": [
+      "ec7e683b1de20c54"
+    ],
+    "thermal_width_mil": 197.05,
+    "static_spacing_limit_mil": 31.26,
+    "spacing_limited": true,
+    "output_file": "solver_out\\PCB1.epcb2",
+    "iterations": [
+      {
+        "width_mil": 31.26,
+        "drc_count": 4,
+        "state": "failed"
+      },
+      {
+        "width_mil": 28.34,
+        "drc_count": 3,
+        "state": "failed"
+      },
+      {
+        "width_mil": 25.7,
+        "drc_count": 3,
+        "state": "failed"
+      },
+      {
+        "width_mil": 23.33,
+        "drc_count": 3,
+        "state": "failed"
+      },
+      {
+        "width_mil": 21.2,
+        "drc_count": 3,
+        "state": "failed"
+      }
+    ],
+    "manufacturable_width_mil": 21.2,
+    "after_validation": {
+      "error": 9,
+      "warning": 1,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 9,
+        "REF_DANGLING": 1,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "no_new_errors": true,
+    "cli_drc_after": {
+      "state": "failed",
+      "totalCount": 3,
+      "failedItems": 0,
+      "violations": [
+        {
+          "ruleName": "copperThickness1oz",
+          "errorType": "Safe Spacing",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 3246.53535,
+            "y": -384.2368
+          },
+          "obj1": "ec7e683b1de20c54",
+          "obj1Type": "Track",
+          "obj2": "5ba3f7843d0e5627e18",
+          "obj2Type": "SMD Pad",
+          "explanation": "copperThickness1oz",
+          "minDistance": 0.5385099999999508,
+          "clearance": 0.59843,
+          "globalIndex": "err0"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            2
+          ],
+          "position": {
+            "x": 1176.0196999999998,
+            "y": -896
+          },
+          "obj1": "7be860ea574682e9",
+          "obj1Type": "Track",
+          "explanation": "Common",
+          "globalIndex": "err1"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            2
+          ],
+          "position": {
+            "x": 1261.5196999999998,
+            "y": -855.0157
+          },
+          "obj1": "484c09d3a2facd74",
+          "obj1Type": "Track",
+          "explanation": "Common",
+          "globalIndex": "err2"
+        }
+      ]
+    },
+    "cli_drc_error": null,
+    "cli_drc_no_new_violations": false,
+    "converged": false,
+    "achievable_delta_t_c": 38.69
+  },
+  "report_html": "solver_out\\载流温升报告.html"
+}
