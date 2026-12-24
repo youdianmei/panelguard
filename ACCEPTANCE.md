@@ -1,23 +1,24 @@
-# PanelGuard 目标验收表
+# PanelGuard 目标验收表（真实工程基准版）
 
 | 编号 | 验收目标 | 验证方式 | 状态 |
 |---|---|---|---|
-| A1 | 正确解析 V3 日志式 `.eprj3` 文件夹工程（DOCHEAD 分档、ticket 大者胜／client 小者胜、原子删除、ATTR Designator、keyed NET id） | `TestV3Parser` 5 个测试 | 已通过 |
-| A2 | 检测跨板重复位号并生成全局唯一重映射，剩余冲突为 0 | `test_refdes_detects_duplicates_and_remaps_to_zero` | 已通过 |
-| A3 | 按料号聚合生成混合 BOM，标出缺立创编号项 | `test_bom_merges_and_flags_missing_part` | 已通过 |
-| A4 | 分离拼板假飞线，输出真未连接候选与降噪率 | `test_ratlines_denoise` | 已通过 |
-| A5 | 检测差分对异常命名/不成对与内电层覆盖失效 | `test_diffpair_and_inner_plane_conflicts` | 已通过 |
-| A6 | 汇总阻断项并输出可下单评分 | `test_preflight_blocks` | 已通过 |
-| A7 | 检测→修复→复验闭环，评分提升且位号冲突清零 | `test_fix_resolves_refdes_and_raises_score`（44→72） | 已通过 |
-| A8 | 干净工程全能力通过、判定可下单 | `test_clean_project_passes_all` | 已通过 |
-| A9 | CLI 端到端与 `--doctor/--list/--fix` | 命令行实测 | 已通过 |
-| A10 | ≥3 个可运行测试案例 | 13 个 unittest 全部通过 | 已通过 |
-| A11 | 客户端真实格式校准 | 嘉立创 EDA 专业版 4.1.140：`lceda-pro doctor` ok；`lceda-pro format validate` 校验 4 份源码 0 error / 0 warning；`lceda-pro open` 成功加载 `.eprj3` 文件夹工程 | 已通过 |
-| A12 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | 录制 CLI 检测→修复→复验过程 | 待办 |
-| A13 | 用户自有真实设计项目的业务校准 | 在用户自己画的多板工程上核对差异并微调 `FIELD_MAP` | 待办 |
+| A1 | 正确解析 V3 日志与最终一致性（ticket 大者胜/client 小者胜/原子删除/keyed NET id） | `tests/test_core.py` 5 个单元测试 | 已通过 |
+| A2 | 按 `.eprj3` 索引 profile 区分真实 PCB/SCH_PAGE 与内嵌 SYMBOL/FOOTPRINT/DEVICE 库文档 | `test_1_index_distinguishes_design_docs_from_embedded_libs`（2 PCB / 5 SCH_PAGE，250 个库文档不误判） | 已通过 |
+| A3 | 经 `PAD_NET` 精确关联 100% 元件引脚，消除旧版 44 个假重复位号、4107 条假飞线 | `test_2_padnet_full_pin_coverage_no_fake_duplicates`（48/48 元件、250 焊盘、0 假重号） | 已通过 |
+| A4 | 合并 SCH/PCB 属性后给出真实 BOM 可采购性，并与作者 `BOM.csv` 交叉核对 | `test_3_sch_attr_merge_real_lcsc_coverage`（37/48 C 号，77.08%；9 个非标件） | 已通过 |
+| A5 | 检出单脚悬空网络与异常命名，与作者 README 逐项吻合 | `test_4_real_net_issues_match_author_readme`（BUSY/IRQ/RXEN、$1N427/$1N7062） | 已通过 |
+| A6 | 对纯原理图 / 空 PCB 工程诚实给出低分，不虚报可下单 | `test_5_unrouted_and_empty_pcb_projects_scored_honestly`（20 / 45 分） | 已通过 |
+| A7 | 提取制造参数（层数/最小线宽/过孔/叠层/铺铜） | `fabrication_profile.json` 真实工程核对 | 已通过 |
+| A8 | 11 个真实开源工程、64 条人工核验真值基准评测 | `test_6_full_ground_truth_benchmark` / `benchmarks/run_benchmark.py`（64/64） | 已通过 |
+| A9 | CLI 端到端（检测 + 6 类产物 + `--doctor/--list`） | 命令行对真实工程实测 | 已通过 |
+| A10 | ≥3 个可运行测试案例 | 11 个 unittest 全部通过（5 核心 + 6 真实工程） | 已通过 |
+| A11 | 基准一键复现 | `benchmarks/fetch_benchmarks.py` 从公开 GitHub 拉取 11 个真实 `.eprj3` 工程 | 已通过 |
+| A12 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | 录制「真实工程体检 → 异常处理 → 对照真值」全过程 | 待办 |
+| A13 |  GitHub 公开仓库推送与赛事页报名立项 | 连续真实 commit 已具备，待用户本人建仓并报名 | 待办 |
 
 ## 诚实边界
 
-- 样例工程已通过官方 `format validate` 与客户端 `open` 加载验证，但仍是**构造的验证工程**，不是用户自己设计的真实产品板；A13 完成前不宣称覆盖所有真实工程变体。
-- `ratlines` 为基于网表+走线的静态近似，不替代编辑器 DRC 的几何连通判定；真机可用 CLI 导出的实际飞线清单交叉验证。
-- 真实工程字段命名在不同 V3.x 版本有差异，集中在 `eprj3.FIELD_MAP`，后续校准只改映射表、不动解析核心。
+- **64/64 仅代表本次人工核验的真值断言**，不等于任意工程泛化的 100% 准确率；不同 V3.x 版本或特殊自制封装仍可能有字段变体，集中在 `eprj3.FIELD_MAP` 校准。
+- 本工具是**静态工程体检**，只回答「能不能买齐料、SCH/PCB 对不对得上、网络有没有断、制造参数是什么」，**不替代**嘉立创 EDA 的 DRC/ERC 与工厂审核。
+- 不查询立创商城实时库存与价格；`可直接下单(C号)` 表示工程内已记录立创编号，实际供货以商城为准。
+- 真值与基准工程均来自公开仓库，已在 `benchmarks/ground_truth.json` 中标注来源与逐条证据，可独立复核。

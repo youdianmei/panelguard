@@ -35,13 +35,13 @@ class Document:
 
 @dataclass
 class Pad:
-    """焊盘。"""
+    """焊盘（逻辑引脚-网络关系；坐标可选）。"""
     designator: str          # 所属元件位号
     pin_number: str          # 引脚号
     net_name: str            # 网络名，空表示未连接
-    layer_id: str
-    x: float
-    y: float
+    layer_id: str = ""
+    x: float = 0.0
+    y: float = 0.0
     board_id: str = ""
     source_id: str = ""
 
@@ -121,10 +121,36 @@ class Project:
     planes: List[PlaneZone] = field(default_factory=list)
     nets: Dict[str, Net] = field(default_factory=dict)
     boards: List[BoardInstance] = field(default_factory=list)
+    # 来自 .eprj3 索引 profile 的权威文档清单（区分真实设计文档与内嵌库资源）
+    index: Dict = field(default_factory=dict)
+    pcb_titles: Dict[str, str] = field(default_factory=dict)       # doc_uuid -> 板名
+    sheet_titles: Dict[str, str] = field(default_factory=dict)     # doc_uuid -> 原理图页名
+    schematic_titles: Dict[str, str] = field(default_factory=dict) # schematic_uuid -> 版本名
+    board_titles: Dict[str, str] = field(default_factory=dict)     # board_uuid -> 板名
+    sheet_board: Dict[str, str] = field(default_factory=dict)      # sheet_uuid -> board_uuid
+    source_path: str = ""
 
     @property
     def board_count(self) -> int:
         return len(self.boards) if self.boards else 1
+
+    @property
+    def pcb_docs(self) -> List[Document]:
+        return [d for d in self.documents if d.doc_type == "PCB" or d.uuid in self.pcb_titles]
+
+    @property
+    def sch_docs(self) -> List[Document]:
+        return [d for d in self.documents if d.doc_type == "SCH_PAGE" or d.uuid in self.sheet_titles]
+
+    @property
+    def pcb_components(self) -> List[Component]:
+        return [c for c in self.components if c.board_id in self.pcb_titles or
+                any(d.doc_type == "PCB" and d.uuid == c.board_id for d in self.documents)]
+
+    @property
+    def sch_components(self) -> List[Component]:
+        return [c for c in self.components if c.board_id in self.sheet_titles or
+                any(d.doc_type == "SCH_PAGE" and d.uuid == c.board_id for d in self.documents)]
 
     def component_by_designator(self, des: str) -> List[Component]:
         return [c for c in self.components if c.designator == des]

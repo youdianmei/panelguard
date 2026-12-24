@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import zipfile
+from collections import Counter
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from .model import (
@@ -151,15 +152,52 @@ def parse_source(text: str, source_name: str = "") -> List[Document]:
 
 
 def _iter_source_files(folder: str) -> Iterable[str]:
-    """按官方 eprj3 目录布局遍历源码文件。"""
-    for root, _dirs, files in os.walk(folder):
+    """按官方 eprj3 目录布局遍历源码文件（跳过客户端自动备份目录）。"""
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if not d.endswith("_backup") and not d.startswith(".")]
         for fn in sorted(files):
             if fn.lower().endswith(SOURCE_EXTS):
                 yield os.path.join(root, fn)
 
 
+def load_index(path: str) -> Dict:
+    """读取 .eprj3 工程索引 JSON（真实工程为纯 JSON 索引文件，源码在其父目录）。
+
+    返回索引 dict；若不是索引文件则返回 {}。
+    """
+    if os.path.isdir(path):
+        candidates = [os.path.join(path, fn) for fn in sorted(os.listdir(path))
+                      if fn.lower().endswith(".eprj3") and os.path.isfile(os.path.join(path, fn))]
+        for c in candidates:
+            try:
+                with open(c, "r", encoding="utf-8") as f:
+                    obj = json.load(f)
+                if isinstance(obj, dict) and ("profile" in obj or "format" in obj):
+                    return obj
+            except (json.JSONDecodeError, OSError):
+                continue
+        return {}
+    if not path.lower().endswith(".eprj3") or not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            obj = json.load(f)
+        return obj if isinstance(obj, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
 def load_eprj3(path: str) -> List[Document]:
-    """加载 .eprj3 文件夹工程 / .epro2 zip / 单个源码文件，或兼容旧 zip fixture。"""
+    """加载真实 .eprj3 工程 / 工程目录 / .epro2 zip / 单个源码文件。
+
+    真实工程布局（gps_tracker、清平调基准均验证）：
+        project/
+          project.eprj3      <- 纯 JSON 索引，含 profile.boards/schematics/sheets/pcbs
+          pcb/*.epcb2
+          sch/<Sheet>/*.esch2
+          panel/*.epan2
+    传索引文件路径或工程根目录均可；索引用于把源码文件关联到正确的板名/文档名。
+    """
     if os.path.isdir(path):
         all_docs: List[Document] = []
         for fp in _iter_source_files(path):
@@ -182,22 +220,39 @@ def load_eprj3(path: str) -> List[Document]:
                     all_docs.extend(parse_source(text, name))
         return all_docs
 
+    if path.lower().endswith(".eprj3"):
+        # 真实 .eprj3 是 JSON 索引：源码在同级目录的 pcb/ sch/ panel/ 下
+        root = os.path.dirname(os.path.abspath(path))
+        all_docs: List[Document] = []
+        for fp in _iter_source_files(root):
+            with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                ds = parse_source(f.read(), os.path.relpath(fp, root).replace("\\", "/"))
+            all_docs.extend(ds)
+        if all_docs:
+            return all_docs
+        # 旧 fixture：单个 .eprj3 内含日志行
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            return parse_source(f.read(), os.path.basename(path))
+
     with open(path, "r", encoding="utf-8", errors="ignore") as f:
         return parse_source(f.read(), os.path.basename(path))
 
 
-def _attr_index(docs: List[Document]) -> Dict[str, Dict[str, str]]:
-    """按 ATTR.parentId 收集属性表：parent_id -> {key: value}。"""
-    idx: Dict[str, Dict[str, str]] = {}
+def _attr_index(docs: List[Document]) -> Dict[Tuple[str, str], Dict[str, str]]:
+    """按 (doc_uuid, parentId) 隔离收集 ATTR 属性表，避免不同文档同名 id 互相覆盖。"""
+    idx: Dict[Tuple[str, str], Dict[str, str]] = {}
     for doc in docs:
         for p in doc.primitives:
             if p.type != "ATTR":
                 continue
             parent = str(p.attrs.get("parentId", "") or "")
+            part = str(p.attrs.get("partId", "") or "")
             key = str(p.attrs.get("key", "") or "")
             value = str(p.attrs.get("value", "") or "")
-            if parent and key:
-                idx.setdefault(parent, {})[key] = value
+            if key and parent:
+                idx.setdefault((doc.uuid, parent), {})[key] = value
+            if key and part:
+                idx.setdefault((doc.uuid, part), {})[key] = value
     return idx
 
 
@@ -209,19 +264,20 @@ def _attr_get(attrs: Dict[str, str], *keys: str) -> str:
     return ""
 
 
-def _component_id_to_designator(docs: List[Document]) -> Dict[str, str]:
-    """建立 图元 id -> 位号 的映射，供 PAD 关联所属元件。"""
+def _component_id_to_designator(docs: List[Document]) -> Dict[Tuple[str, str], str]:
+    """建立 (doc_uuid, 图元 id) -> 位号 的映射，供 PAD 关联所属元件。"""
     attr_idx = _attr_index(docs)
-    mapping: Dict[str, str] = {}
+    mapping: Dict[Tuple[str, str], str] = {}
     for doc in docs:
         for p in doc.primitives:
             if p.type in ("COMPONENT", "PART", "DEVICE_INSTANCE", "SCH_COMPONENT"):
                 des = str(_get(p.attrs, "designator", "") or "")
                 if not des:
-                    des = _attr_get(attr_idx.get(p.id, {}), "Designator", "Reference", "Ref")
+                    des = _attr_get(attr_idx.get((doc.uuid, p.id), {}),
+                                    "Designator", "Reference", "Ref")
                 if des:
-                    mapping[p.id] = des
-                    mapping[f"{doc.uuid}::{p.id}"] = des
+                    mapping[(doc.uuid, p.id)] = des
+                    mapping[(doc.uuid, f"{doc.uuid}::{p.id}")] = des
     return mapping
 
 
@@ -232,15 +288,35 @@ def build_project(docs: List[Document], name: str = "") -> Project:
     attr_idx = _attr_index(docs)
     comps_by_key: Dict[Tuple[str, str], Component] = {}
 
-    # PAD_NET 的 keyed id: ["PAD_NET","U1","1","pad1"] -> (designator, pin) = padNet
-    pad_net_map: Dict[Tuple[str, str], str] = {}
+    # 真实工程关联链（经 gps_tracker / 清平调真实 .eprj3 逐字段验证）：
+    #   COMPONENT(doc=PCB, id="e1")
+    #     ├─ ATTR(parentId="e1", key="Designator") = "U10"
+    #     ├─ ATTR(parentId="e1", key="Footprint")  = "<FOOTPRINT doc uuid>"
+    #     └─ PAD_NET id=["PAD_NET","e1","1","e26"] -> pad_id="e26", padNet="CS"
+    #          └─ FOOTPRINT doc(uuid=...) 内 PAD id="e26"
+    comp_info: Dict[Tuple[str, str], Dict[str, str]] = {}
     for doc in docs:
         for p in doc.primitives:
-            if p.type == "PAD_NET":
-                parts = _keyed_id(p.id)
-                net = str(p.attrs.get("padNet", "") or "")
-                if len(parts) >= 3 and net:
-                    pad_net_map[(parts[1], parts[2])] = net
+            if p.type not in ("COMPONENT", "PART", "DEVICE_INSTANCE", "SCH_COMPONENT"):
+                continue
+            a = dict(attr_idx.get((doc.uuid, p.id), {}))
+            nested = p.attrs.get("attrs")
+            if isinstance(nested, dict):
+                for k, v in nested.items():
+                    a.setdefault(k, str(v))
+            des = str(_get(p.attrs, "designator", "") or "") or \
+                _attr_get(a, "Designator", "Reference", "Ref")
+            comp_info[(doc.uuid, p.id)] = {
+                "designator": des,
+                "footprint_uuid": _attr_get(a, "Footprint", "Package"),
+                "value": _attr_get(a, "Value") or str(_get(p.attrs, "value", "") or ""),
+                "supplier_part": _attr_get(a, "Supplier Part", "LCSC Part", "C Number", "SupplierPart") or
+                                 str(_get(p.attrs, "supplier_part", "") or ""),
+                "manufacturer_part": _attr_get(a, "Manufacturer Part", "MPN") or
+                                     str(_get(p.attrs, "manufacturer_part", "") or ""),
+                "footprint": _attr_get(a, "Footprint", "Package") or
+                             str(_get(p.attrs, "footprint", "") or ""),
+            }
 
     def board_of(prim: Primitive) -> str:
         # 真实格式中 partitionId 标识板子分区，如 "R.1"；否则用文档名
@@ -258,39 +334,75 @@ def build_project(docs: List[Document], name: str = "") -> Project:
             proj.components.append(c)
         return c
 
+    # PAD_NET 直接给出权威的「元件-引脚-网络」映射：
+    #   ["PAD_NET", "<comp_id>", "<pin>", "<footprint pad_id>"] + padNet
+    # 多个元件共用同一 FOOTPRINT 模板，因此 pad_id 会重复，不能靠 PAD 实体反查元件。
+    pad_link: Dict[Tuple[str, str], Tuple[str, str, str, str]] = {}
+    pad_link_local: Dict[Tuple[str, str], Tuple[str, str, str, str]] = {}
+    for doc in docs:
+        for p in doc.primitives:
+            if p.type != "PAD_NET":
+                continue
+            parts = _keyed_id(p.id)
+            net = str(p.attrs.get("padNet", "") or "")
+            if len(parts) >= 3:
+                comp_doc, comp_id, pin = doc.uuid, parts[1], parts[2]
+                pad_id = parts[3] if len(parts) >= 4 else ""
+                fp_uuid = comp_info.get((comp_doc, comp_id), {}).get("footprint_uuid", "")
+                if fp_uuid and pad_id:
+                    pad_link[(fp_uuid, pad_id)] = (comp_doc, comp_id, pin, net)
+                pad_link_local[(comp_doc, pad_id)] = (comp_doc, comp_id, pin, net)
+                des = comp_info.get((comp_doc, comp_id), {}).get("designator", "") or \
+                    comp_map.get((comp_doc, comp_id), "")
+                if des:
+                    c = ensure_component(des, comp_doc, comp_id)
+                    c.pads.append(Pad(
+                        designator=des, pin_number=pin, net_name=net,
+                        board_id=comp_doc, source_id=pad_id,
+                    ))
+                    if net:
+                        proj.nets.setdefault(net, Net(name=net)).member_pads.append((comp_doc, f"{des}:{pin}"))
+
     for doc in docs:
         for p in doc.primitives:
             t = p.type
             bid = board_of(p)
-            a = attr_idx.get(p.id, {})
+            a = attr_idx.get((doc.uuid, p.id), {})
+            # 真实 COMPONENT 行内层常无 designator，属性在 ATTR(parentId=p.id) 中
+            comp_attrs = dict(a)
+            for k, v in (p.attrs.get("attrs") or {}).items() if isinstance(p.attrs.get("attrs"), dict) else []:
+                comp_attrs.setdefault(k, str(v))
 
             if t in ("COMPONENT", "PART", "DEVICE_INSTANCE", "SCH_COMPONENT"):
-                des = str(_get(p.attrs, "designator", "") or "") or _attr_get(a, "Designator", "Reference", "Ref")
-                if not des:
+                info = comp_info.get((doc.uuid, p.id), {})
+                des = info.get("designator", "")
+                if not des or des.endswith("?"):
+                    # 跳过符号库定义里的占位位号（如 "R?"、"OLED?"）
                     continue
                 c = ensure_component(des, bid, p.id)
-                c.value = _attr_get(a, "Value") or str(_get(p.attrs, "value", "") or "")
-                c.supplier_part = _attr_get(a, "Supplier Part", "LCSC Part", "C Number", "SupplierPart") or \
-                    str(_get(p.attrs, "supplier_part", "") or "")
-                c.manufacturer_part = _attr_get(a, "Manufacturer Part", "MPN") or \
-                    str(_get(p.attrs, "manufacturer_part", "") or "")
-                c.footprint = _attr_get(a, "Footprint", "Package") or \
-                    str(_get(p.attrs, "footprint", "") or "")
+                c.value = info.get("value", "")
+                c.supplier_part = info.get("supplier_part", "")
+                c.manufacturer_part = info.get("manufacturer_part", "")
+                c.footprint = info.get("footprint", "")
 
             elif t in ("PAD", "PCB_PAD"):
+                # 真实工程的引脚-网络已由 PAD_NET 全量生成；此处仅兼容带 component_ref 的旧式 PAD
                 cref = str(_get(p.attrs, "component_ref", "") or "")
-                des = comp_map.get(cref, comp_map.get(f"{doc.uuid}::{cref}", cref))
+                if not cref:
+                    continue
+                des = comp_map.get((doc.uuid, cref), comp_map.get((doc.uuid, f"{doc.uuid}::{cref}"), cref))
+                if not des:
+                    continue
                 pin = str(_get(p.attrs, "pin_number", "") or "")
-                net = str(_get(p.attrs, "net_name", "") or "") or pad_net_map.get((des, pin), "")
+                net = str(_get(p.attrs, "net_name", "") or "")
                 pad = Pad(
                     designator=des, pin_number=pin, net_name=net,
                     layer_id=str(_get(p.attrs, "layer_id", "") or ""),
                     x=_fnum(_get(p.attrs, "x")), y=_fnum(_get(p.attrs, "y")),
                     board_id=bid, source_id=p.id,
                 )
-                c = ensure_component(des, bid) if des else None
-                if c is not None:
-                    c.pads.append(pad)
+                c = ensure_component(des, bid, cref)
+                c.pads.append(pad)
                 if net:
                     proj.nets.setdefault(net, Net(name=net)).member_pads.append((bid, f"{des}:{pin}"))
 
@@ -349,4 +461,74 @@ def build_project(docs: List[Document], name: str = "") -> Project:
             net.diff_pair = True
             net.diff_group = net.name.rsplit("_", 1)[0]
 
+    return proj
+
+
+def load_project(path: str) -> Project:
+    """一站式加载真实 .eprj3 工程（索引 + 源码 + 中间表示）。
+
+    索引 profile 提供权威的板/原理图/页清单，避免把内嵌 SYMBOL/FOOTPRINT/DEVICE
+    库文档或多版本原理图误判为独立板卡。
+    """
+    idx = load_index(path)
+    docs = load_eprj3(path)
+    proj = build_project(docs, name=str(idx.get("name") or os.path.basename(path)))
+    prof = idx.get("profile") or {}
+    proj.index = idx
+    proj.source_path = path
+    proj.pcb_titles = {k: str(v.get("title", k)) for k, v in (prof.get("pcbs") or {}).items()}
+    proj.sheet_titles = {k: str(v.get("title", k)) for k, v in (prof.get("sheets") or {}).items()}
+    proj.schematic_titles = {k: str(v.get("name", k)) for k, v in (prof.get("schematics") or {}).items()}
+    proj.board_titles = {k: str(v.get("title", k)) for k, v in (prof.get("boards") or {}).items()}
+    proj.sheet_board = {k: str(v.get("schematic_uuid", "")) for k, v in (prof.get("sheets") or {}).items()}
+    # FOOTPRINT 子文档的 META.title 是真实可读封装名；COMPONENT.ATTR.Footprint 存的是其 uuid
+    foot_titles: Dict[str, str] = {}
+    for doc in docs:
+        if doc.doc_type == "FOOTPRINT":
+            for p in doc.primitives:
+                if p.type == "META" and p.attrs.get("title"):
+                    foot_titles[doc.uuid] = str(p.attrs["title"])
+    for c in proj.components:
+        if c.footprint in foot_titles:
+            c.footprint = foot_titles[c.footprint]
+
+    # 真实工程的料号/参数常只写在 SCH_PAGE 的 ATTR 里（PCB ATTR 常缺 Value/Supplier Part）。
+    # 按位号把原理图属性合并到 PCB 元件，避免把可采购工程误报成「缺料」。
+    sch_attrs: Dict[str, Dict[str, Counter]] = {}
+    for doc in proj.sch_docs:
+        # 按 (doc_uuid, parentId) 汇聚属性，再取 Designator
+        local: Dict[str, Dict[str, str]] = {}
+        for p in doc.primitives:
+            if p.type == "ATTR" and p.attrs.get("parentId"):
+                local.setdefault(str(p.attrs["parentId"]), {})[str(p.attrs.get("key", ""))] = \
+                    str(p.attrs.get("value", "") or "")
+        for a in local.values():
+            des = a.get("Designator", "")
+            if not des or des.endswith("?"):
+                continue
+            slot = sch_attrs.setdefault(des, {})
+            for key in ("Value", "Supplier Part", "Manufacturer Part", "Footprint", "LCSC Part Name"):
+                if a.get(key):
+                    slot.setdefault(key, Counter())[a[key]] += 1
+    for c in proj.pcb_components:
+        slot = sch_attrs.get(c.designator, {})
+        def pick(attr_field: str, sch_key: str) -> str:
+            cnt = slot.get(sch_key)
+            return cnt.most_common(1)[0][0] if cnt else ""
+        if not c.value:
+            c.value = pick("value", "Value")
+        if not c.supplier_part:
+            c.supplier_part = pick("supplier_part", "Supplier Part")
+        if not c.manufacturer_part:
+            c.manufacturer_part = pick("manufacturer_part", "Manufacturer Part")
+        if not c.footprint or c.footprint in foot_titles:
+            fp = pick("footprint", "Footprint")
+            if fp:
+                c.footprint = foot_titles.get(fp, fp)
+
+    # 无索引时（旧 fixture / 单源码文件）回退到按 docType 归类
+    if not proj.pcb_titles:
+        proj.pcb_titles = {d.uuid: d.uuid for d in docs if d.doc_type == "PCB"}
+    if not proj.sheet_titles:
+        proj.sheet_titles = {d.uuid: d.uuid for d in docs if d.doc_type == "SCH_PAGE"}
     return proj

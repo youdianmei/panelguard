@@ -3,5 +3,4 @@ __pycache__/
 out/
 out_*/
 debug.log
-*.eprj3
-!fixtures/*.eprj3/
+benchmarks/data/

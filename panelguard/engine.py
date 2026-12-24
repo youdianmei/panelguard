@@ -51,16 +51,26 @@ class Engine:
 
     def run(self, project: Project, only: Optional[List[str]] = None, **kwargs) -> Dict[str, CheckResult]:
         names = only or list(self._checks.keys())
-        return {n: self._checks[n].run(project, **kwargs) for n in names if n in self._checks}
+        results: Dict[str, CheckResult] = {}
+        for n in names:
+            if n not in self._checks:
+                continue
+            chk = self._checks[n]
+            if n == "replication_report":
+                results[n] = chk.run(project, results=results, **kwargs)
+            else:
+                results[n] = chk.run(project, **kwargs)
+        return results
 
     @staticmethod
     def summary(results: Dict[str, CheckResult]) -> Dict:
         all_issues = [i for r in results.values() for i in r.issues]
+        rep = results.get("replication_report")
         return {
             "checks": len(results),
             "passed": sum(1 for r in results.values() if r.passed),
             "errors": sum(1 for i in all_issues if i.severity == "error"),
             "warnings": sum(1 for i in all_issues if i.severity == "warning"),
-            "orderable": all(r.passed for r in results.values()
-                             if r.name in ("refdes", "bom", "preflight")),
+            "replication_score": rep.metrics["replication_score"] if rep else None,
+            "level": rep.metrics["level"] if rep else None,
         }

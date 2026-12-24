@@ -1,0 +1,84 @@
+{
+  "说明": "人工核验的真实工程真值。来源：原作者 README、源码 ATTR/PAD_NET/NET 逐项核对。断言由 run_benchmark.py 自动判定，用于量化工具检出率与误报率。",
+  "projects": {
+    "nrf52840 gps tracker": {
+      "source": "https://github.com/Enter-tainer/gps_tracker (真实开源硬件项目)",
+      "ground_truth": {
+        "pcb_docs": 2,
+        "sch_pages": 5,
+        "pcb_components": 48,
+        "pcb_pads": 250,
+        "lcsc_coverage_approx": 0.77,
+        "unidentified_parts_approx": 9,
+        "only_pcb_designators": ["ANT"],
+        "single_pad_nets_includes": ["BUSY", "IRQ", "RXEN", "$1N427", "$1N7062"],
+        "abnormal_nets_includes": ["$1N427", "$1N7062"],
+        "author_bom_partial": true,
+        "no_fake_duplicate_refdes": true
+      },
+      "evidence": [
+        "作者 hardware/pcb/README.md：工程含 v1 与 v2.1 两块 PCB、5 页原理图；BOM.csv 只覆盖 v1，LCSC 列为 — 需自选等效件；部分器件立创商城无货需自行购买",
+        "源码 PCB_meshtastic nrf52840 prototype.epcb2 与 PCB1.epcb2 的 COMPONENT/ATTR/PAD_NET 逐项核对",
+        "作者 README 明确天线 ANT 区需净空、BMP280 不可换 BME280、U7 必须支持 CASIC 协议；网络一览中写明 BUSY/IRQ 为 v1.0 固件未使用、RXEN 为预留，与单脚网络检出一致",
+        "早期基于 FOOTPRINT 模板 PAD 反查时误报 GPS_ANT/GPS_BCKP 为单脚网络，改用 PAD_NET 精确关联后该误报已消除"
+      ]
+    },
+    "BREATH-555": {
+      "source": "https://github.com/2160763843a-cpu/qingpingdiao-eda benchmarks/case9_breath555_real_board",
+      "ground_truth": {
+        "pcb_docs": 1,
+        "sch_pages": 1,
+        "pcb_components": 28,
+        "pcb_pads": 89,
+        "lcsc_coverage": 0.0,
+        "consistency_rate": 1.0
+      },
+      "evidence": ["源码 BREATH-555.eprj3/pcb/PCB1.epcb2 与 sch/Schematic1_1/P1.esch2 核对：28 位号一一对应，全工程无 Supplier Part / Manufacturer Part"]
+    },
+    "rc_filter_demo": {
+      "source": "https://github.com/2160763843a-cpu/qingpingdiao-eda samples/rc_filter_demo",
+      "ground_truth": {"pcb_docs": 1, "sch_pages": 1, "pcb_components": 2, "pcb_pads": 4, "lcsc_coverage": 0.0},
+      "evidence": ["源码 rc_filter_demo.eprj3 核对"]
+    },
+    "case1_power_regulator": {
+      "source": "qingpingdiao-eda benchmarks/case1",
+      "ground_truth": {"pcb_docs": 0, "sch_pages": 1, "pcb_components": 0},
+      "evidence": ["仅有 sch/Schematic1/P1.esch2，无 pcb 目录"]
+    },
+    "case2_opamp_filter": {
+      "source": "qingpingdiao-eda benchmarks/case2",
+      "ground_truth": {"pcb_docs": 0, "sch_pages": 1, "pcb_components": 0},
+      "evidence": ["仅有原理图，无 PCB"]
+    },
+    "case3_mcu_pwm_adc": {
+      "source": "qingpingdiao-eda benchmarks/case3",
+      "ground_truth": {"pcb_docs": 0, "sch_pages": 1, "pcb_components": 0},
+      "evidence": ["仅有原理图，无 PCB"]
+    },
+    "case4_fault_tolerance": {
+      "source": "qingpingdiao-eda benchmarks/case4",
+      "ground_truth": {"pcb_docs": 0, "sch_pages": 1, "pcb_components": 0},
+      "evidence": ["仅有原理图，无 PCB"]
+    },
+    "case5_power_amp_adc": {
+      "source": "qingpingdiao-eda benchmarks/case5",
+      "ground_truth": {"pcb_docs": 1, "pcb_components": 0},
+      "evidence": ["有空 PCB1.epcb2（未布元件），20 个元件仅在原理图中"]
+    },
+    "case6_buck_pdn_4layer": {
+      "source": "qingpingdiao-eda benchmarks/case6",
+      "ground_truth": {"pcb_docs": 1, "pcb_components": 0},
+      "evidence": ["有空 PCB1.epcb2（未布元件），38 个元件仅在原理图中"]
+    },
+    "case7_bridge_ina_adc": {
+      "source": "qingpingdiao-eda benchmarks/case7",
+      "ground_truth": {"pcb_docs": 1, "pcb_components": 0},
+      "evidence": ["有空 PCB1.epcb2（未布元件），35 个元件仅在原理图中"]
+    },
+    "case8_hbridge_motor_drv": {
+      "source": "qingpingdiao-eda benchmarks/case8",
+      "ground_truth": {"pcb_docs": 1, "pcb_components": 0},
+      "evidence": ["有空 PCB1.epcb2（未布元件），40 个元件仅在原理图中"]
+    }
+  }
+}
