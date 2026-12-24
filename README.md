@@ -40,7 +40,8 @@ python -m panelguard.return_path \
   "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" \
   --board 6c5a30410389ff37 --out solver_out
 
-# 5. 本地模型在已验候选策略中做改版决策（结构化 JSON + 确定性验收）
+# 5. 本地模型在已验候选策略中做改版决策（先启动 Ollama 并拉取模型）
+#    ollama serve   # 若客户端未常驻；ollama pull qwen3:8b
 python -m panelguard.ai_advisor solver_out/run.json --model qwen3:8b
 
 # 6. 快速离线模式（无客户端也能跑，按走线端点估计）

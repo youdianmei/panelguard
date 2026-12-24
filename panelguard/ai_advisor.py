@@ -320,8 +320,14 @@ def call_ollama(prompt: str, model: str = DEFAULT_MODEL,
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, OSError, ValueError) as e:
-        return {"ok": False, "error": f"模型调用失败：{e}"}
+    except (urllib.error.URLError, OSError) as e:
+        return {"ok": False, "error": (
+            f"无法连接本地 Ollama 服务（{base_url}）：{e}。"
+            "请先启动 Ollama（运行 ollama serve 或打开 Ollama 客户端），"
+            "并用 ollama pull 拉取对应模型；也可用 --base-url 指定服务地址。"
+        )}
+    except ValueError as e:
+        return {"ok": False, "error": f"模型返回解析失败：{e}"}
     text = str((data.get("message") or {}).get("content") or "").strip()
     return {
         "ok": bool(text),
