@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 out/
 out_*/
+debug.log
 *.eprj3
-fixtures/*.eprj3
+!fixtures/*.eprj3/
