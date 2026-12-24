@@ -11,3 +11,4 @@ demo/_v3_*.png
 *.miora
 复刻指南输出/
 demo/复刻指南输出/
+solver_out/

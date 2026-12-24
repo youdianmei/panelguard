@@ -2,49 +2,41 @@
 
 #嘉立创EDA AI生态热身赛
 
-> 说明：本文件提供报名立项与作品提交所需的原文案。GitHub 建仓推送和赛事页实名报名须由参赛者本人账号完成，推送脚本见 `demo/publish_github.py`。
+> 说明：本文件提供报名立项与作品提交所需的原文案。GitHub 建仓推送、赛事页实名报名、演示视频发布须由参赛者本人账号完成。
 
 ## 一、报名立项填写内容
 
 - **参赛赛道**：工具生态赛道
-- **项目名称**：PanelGuard · 开源硬件复刻体检引擎
+- **项目名称**：PanelGuard · 板级载流温升与工艺约束快速求解器
 - **项目目标**（可直接粘贴）：
 
-> 面向立创开源广场（OSHWHub）零基础复刻者，开发一款真正降低入门门槛、能跨真实工程适配的开源硬件复刻助手。用户下载开源工程压缩包解压后，Windows 双击 `一键体检.bat`（macOS/Linux 运行 `start_here.sh`）即可自动递归定位嘉立创 EDA 专业版 `.eprj3` 工程，并打开一份双击即看的《复刻指南.html》：明确推荐该做哪一块板及依据、列出这块板全部需要确认的器件（不只是有 C 号的部分）、为没有 C 号的器件给出可复制的找料搜索词、把工程真实读到的打样参数与作者文档原文并列成下单照抄表、摘录作者原文中「不可替换 / 接反 / 净空 / 方向」等装配避坑提醒，并附大白话术语词典与诚实边界。工具按 `.eprj3` 的 `profile.boards` 严格隔离各板原理图属性，铜层数按实际有走线/铺铜的层 ID 统计，作者文档与 BOM 上溯遇到多工程集合目录即停止，防止跨板、跨工程串味；所有 C 号均标注为「候选编号」并提示逐项核对在售与封装，绝不以分数或「可直接下单」误导新手。同时输出面向进阶用户的分板采购清单、候选编号表、作者 BOM 差异、位号差异、网络异常明细、制造参数 JSON（mil/mm 双单位）与中文体检报告。以 11 个公开真实 `.eprj3` 工程、64 条人工核验真值与 35 个可运行测试（含 7 个跨工程适配性回归）作为可复现验收基准，配套真实操作演示视频；明确不替代 DRC/ERC 与实时库存查询的边界。
+> 面向嘉立创 EDA 专业版真实 `.eprj3` 工程，开发一款面向电源与大电流走线的确定性物理近似求解与工艺约束闭环工具，解决「线宽够不够」之外更难的问题：给定用户显式输入的网络电流，从 CLI 实测的真实焊盘板坐标出发，构建最小电阻供电路径，按 IPC-2221 逐段计算温升并定位瓶颈段，反解压到目标温升所需线宽；再按同层异网走线/过孔的真实几何间距估算可制造上限，把加宽方案写进完整工程的隔离副本，调用嘉立创 EDA 原生 `pcb_Drc.checkDetailed` 复验，并依据 DRC 间距违规量迭代折减，输出「热力学建议线宽 / 可制造线宽 / 对应温升」以及自包含板级 SVG 温升报告。电流绝不猜测，几何、铜厚、焊盘坐标与 DRC 全部来自真实工程与官方 CLI；DRC 未收敛时明确标注禁止直接采用，不把失败包装成可用结论。以 11 个公开真实 `.eprj3` 工程、42 个可运行测试（含 CLI 真机焊盘校准与原生 DRC）、真实工程完整闭环数据作为可复现验收基准；明确 IPC-2221 静态近似的边界，不替代 EDA DRC/ERC、热仿真与实板测试。
 
 ## 二、作品提交信息
 
-- **GitHub 仓库**：`https://github.com/<你的用户名>/panelguard`（推送后填写实际链接）
-- **演示视频**：`demo/panelguard_demo.mp4`（117.7 秒，1280×720，12 章节，真实运行录制，含新手一键入口与《复刻指南.html》、多板防错料、11 工程适配性回归；发布到 B 站/视频号/抖音等平台时在发布话题或简介中完整保留 `#嘉立创EDA AI生态热身赛`）
-- **演示视频发布简介**：直接复制 `demo/DEMO.md`
+- **GitHub 仓库**：`https://github.com/<你的用户名>/panelguard`（推送后填写实际链接；推送脚本见 `demo/publish_github.py`）
+- **演示视频**：待按主线重录并发布到 B 站/视频号/抖音等平台（发布话题或简介须完整保留 `#嘉立创EDA AI生态热身赛`）。现有 `demo/panelguard_demo.mp4` 为早期复刻体检底座演示，仅作开发过程记录，不作为主线功能演示。
 - **验收表**：`ACCEPTANCE.md`（A1–A15，含诚实边界）
-- **真实运行日志**：`demo/demo_run.log`（与视频逐条对应）
+- **复现命令**：见 `README.md` 与下文
 
 ## 三、本人操作步骤
 
-1. **GitHub 公开仓库与推送**（本机尚未登录 GitHub，需提供一次本人凭据）：
+1. **GitHub 公开仓库与推送**（本机未登录 GitHub，需本人凭据）：
    ```bash
-   # 方式 A：在 GitHub 网页新建空公开仓库 panelguard 后，仅执行推送
    cd "E:/work buddy/2026-12-24-11-22-22/panelguard"
    git branch -M main
    git remote add origin https://github.com/<你的用户名>/panelguard.git
    git push -u origin main
-
-   # 方式 B：自动建公开仓库并推送（需要具有 repo 权限的 Personal Access Token）
-   python3 demo/publish_github.py --user <你的用户名> --token <PAT>
    ```
-   全部 17+ 个连续真实 Commit 与时间戳将原样保留，不做 squash 或改写。
-2. **赛事报名立项**：本人登录嘉立创账号，打开 <https://oshwhub.com/activities/ai-hardware-tool-ecosystem> → 点击【报名立项】→ 选择「工具生态赛道」→ 粘贴上方项目名称与项目目标 → 按页面提示扫码进群 → 等待官方审核。
-3. **提交作品**：审核通过后，在同一赛事页提交 GitHub 仓库链接与演示视频链接，确认 README 与视频简介均保留 `#嘉立创EDA AI生态热身赛`。
+   或 `python3 demo/publish_github.py --user <你的用户名> --token <PAT>`。保留全部连续真实 Commit，不做 squash 或改写。
+2. **赛事报名立项**：本人登录嘉立创账号，打开 <https://oshwhub.com/activities/ai-hardware-tool-ecosystem> →【报名立项】→ 选「工具生态赛道」→ 粘贴上方项目名称与项目目标 → 按提示扫码进群 → 等待审核。
+3. **重录并发布主线演示视频**：展示 CLI 焊盘校准、VBAT 3A 求解、197 mil 建议直写触发 19 项 DRC 违规、间距约束与 DRC 迭代折减、未收敛的诚实结论、HTML 报告与 42 个测试；发布时保留统一参赛话题。
+4. **提交作品**：审核通过后在赛事页提交 GitHub 仓库链接与演示视频链接，确认 README 与视频简介均保留 `#嘉立创EDA AI生态热身赛`。
 
 ## 四、复现验证（评委可按此逐条核对）
-
-Windows 用 `python`（或 `py -3`），macOS / Linux 用 `python3`：
 
 ```bash
 python3 benchmarks/fetch_benchmarks.py
 python3 -m unittest discover -s tests -v
-python3 benchmarks/run_benchmark.py
-python3 -m panelguard.cli "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" -o out
-python3 demo/record_demo.py
+python3 -m panelguard.solver "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" --board 6c5a30410389ff37 --net VBAT --amps 3 --out solver_out
 ```

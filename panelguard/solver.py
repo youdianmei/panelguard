@@ -205,6 +205,7 @@ class BoardGeometry:
             a = p.attrs
             try:
                 self.vias.append({
+                    "id": p.id,
                     "net": str(a.get("netName") or ""),
                     "x": float(a["centerX"]), "y": float(a["centerY"]),
                 })
@@ -264,8 +265,13 @@ def _resolve_endpoint(spec: Optional[str], pads: List[Dict], segs: List[Dict]) -
     raise ValueError(f"找不到端点 {spec}；该网络可用焊盘：{', '.join(p['label'] for p in pads[:12]) or '无'}")
 
 
-def solve_path(geo: BoardGeometry, spec: CurrentSpec, target_delta_t: float = 10.0) -> PathResult:
-    """在最小电阻供电路径上求解逐段温升与瓶颈。"""
+def solve_path(geo: BoardGeometry, spec: CurrentSpec, target_delta_t: float = 10.0,
+               cli_pads: Optional[List[Dict]] = None) -> PathResult:
+    """在最小电阻供电路径上求解逐段温升与瓶颈。
+
+    cli_pads 由 CLI getAllPinsByPrimitiveId 提供（含 designator/pin/x/y/net）；
+    未提供时回退到走线端点估计，并在 assumptions/warnings 中显式声明。
+    """
     if spec.amps <= 0:
         raise ValueError("电流必须大于 0 A")
     if target_delta_t <= 0:
@@ -274,46 +280,12 @@ def solve_path(geo: BoardGeometry, spec: CurrentSpec, target_delta_t: float = 10
     segs = geo.segments_of(spec.net)
     if not segs:
         raise ValueError(f"该板未找到网络 {spec.net} 的走线")
-    pads = geo.pads_of(spec.net)
+    cli_net_pads = [p for p in (cli_pads or []) if p.get("net") == spec.net
+                    and p.get("x") is not None and p.get("y") is not None]
+    pads = ([{"label": p["label"], "xy": (float(p["x"]), float(p["y"]))} for p in cli_net_pads]
+            if cli_net_pads else geo.pads_of(spec.net))
 
-    src = _resolve_endpoint(spec.source, pads, segs)
-    dst = _resolve_endpoint(spec.sink, pads, segs)
-    assumptions: List[str] = [
-        f"铜厚按 LAYER_PHYS 解析为 {geo.copper_oz:g} oz（1 oz = {OZ_TO_MIL} mil）"
-        if not geo.copper_oz_assumed else
-        f"工程未标明铜厚，按 {geo.copper_oz:g} oz 假设",
-        "电流沿最小电阻单路径流动；未做多负载并联分流、过孔载流与铜皮散热建模",
-        "采用 IPC-2221 经验公式，只作静态近似，不替代热仿真与 EDA DRC",
-    ]
-    warnings: List[str] = []
-    if geo.copper_oz_assumed:
-        warnings.append("LAYER_PHYS 未给出铜厚，结果依赖 1 oz 假设")
-
-    if src and dst:
-        source_xy, source_label = src
-        sink_xy, sink_label = dst
-        source_mode = "specified"
-    else:
-        # 焊盘实体位于 FOOTPRINT 文档，板坐标需按元件位置/旋转变换；
-        # 在最小闭环中不自行推算，改为按走线端点估计，并显式声明。
-        pts = [p["xy"] for p in pads]
-        if len(pts) >= 2:
-            best = max(((a, b) for a in pts for b in pts),
-                       key=lambda ab: math.hypot(ab[0][0] - ab[1][0], ab[0][1] - ab[1][1]))
-            source_xy, sink_xy = best
-            assumptions.append("未指定源/汇，自动选取该网络焊盘中欧氏距离最远的一对作为供电路线端点")
-        else:
-            ends = [(s["x1"], s["y1"]) for s in segs] + [(s["x2"], s["y2"]) for s in segs]
-            if len(ends) < 2:
-                raise ValueError(f"网络 {spec.net} 的走线端点不足，无法估计供电路径")
-            best = max(((a, b) for a in ends for b in ends),
-                       key=lambda ab: math.hypot(ab[0][0] - ab[1][0], ab[0][1] - ab[1][1]))
-            source_xy, sink_xy = best
-            assumptions.append("未指定源/汇，且工程无板坐标焊盘表，自动选取该网络走线端点中距离最远的一对估计供电路径")
-        source_label, sink_label = f"({source_xy[0]:g},{source_xy[1]:g})", f"({sink_xy[0]:g},{sink_xy[1]:g})"
-        source_mode = "farthest_ends"
-
-    # 构建加权图：节点=(layer, qx, qy)，边=LINE 段；VIA 连接同坐标的所有铜层
+    # 先构建加权图（节点=(layer, qx, qy)，边=LINE 段；VIA 连接同坐标的所有铜层）
     graph: Dict[Tuple, List[Tuple[Tuple, float, Dict]]] = {}
 
     def add_edge(u, v, w, meta):
@@ -333,14 +305,89 @@ def solve_path(geo: BoardGeometry, spec: CurrentSpec, target_delta_t: float = 10
             for l2 in geo.copper_layers[i + 1:]:
                 add_edge((l1,) + q, (l2,) + q, 0.0, {"via": True})
 
-    # 端点吸附到最近节点（同网络），允许图中有端点未精确落在焊盘中心的情况
     nodes = list(graph.keys())
 
-    def nearest_node(xy, layer=None):
-        cands = [n for n in nodes if layer is None or n[0] == layer]
-        if not cands:
-            return None
-        return min(cands, key=lambda n: math.hypot(n[1] * 0.5 - xy[0], n[2] * 0.5 - xy[1]))
+    def nearest_node(xy):
+        return min(nodes, key=lambda n: math.hypot(n[1] * 0.5 - xy[0], n[2] * 0.5 - xy[1]))
+
+    # 连通分量标记：同一网络可能因铜皮/元件引脚分成多段连续走线，
+    # 求解器只计算连续走线铜上的路径，不臆造跨分量连接。
+    comp_id: Dict[Tuple, int] = {}
+    comp_size: Dict[int, int] = {}
+    cid = 0
+    for n in nodes:
+        if n in comp_id:
+            continue
+        stack = [n]
+        comp_id[n] = cid
+        members = []
+        while stack:
+            cur = stack.pop()
+            members.append(cur)
+            for nxt, _w, _m in graph.get(cur, []):
+                if nxt not in comp_id:
+                    comp_id[nxt] = cid
+                    stack.append(nxt)
+        comp_size[cid] = len(members)
+        cid += 1
+    n_components = cid
+
+    assumptions: List[str] = [
+        f"铜厚按 LAYER_PHYS 解析为 {geo.copper_oz:g} oz（1 oz = {OZ_TO_MIL} mil）"
+        if not geo.copper_oz_assumed else
+        f"工程未标明铜厚，按 {geo.copper_oz:g} oz 假设",
+        "电流沿最小电阻单路径流动；未做多负载并联分流、过孔载流与铜皮散热建模",
+        "采用 IPC-2221 经验公式，只作静态近似，不替代热仿真与 EDA DRC",
+    ]
+    warnings: List[str] = []
+    if geo.copper_oz_assumed:
+        warnings.append("LAYER_PHYS 未给出铜厚，结果依赖 1 oz 假设")
+    if cli_net_pads:
+        assumptions.append("焊盘板坐标由嘉立创 EDA CLI getAllPinsByPrimitiveId 实测读取，未自行推算")
+    else:
+        warnings.append("未启用 CLI 焊盘坐标校准，源/汇按走线端点估计")
+    if n_components > 1:
+        assumptions.append(f"该网络走线按实际铜连通性分为 {n_components} 个独立分量，只在同一连续走线分量内求解")
+        warnings.append(f"该网络有 {n_components} 个不相连的走线分量，分量间可能依赖铜皮或元件引脚连接，需人工核实")
+
+    src = _resolve_endpoint(spec.source, pads, segs)
+    dst = _resolve_endpoint(spec.sink, pads, segs)
+    if src and dst:
+        source_xy, source_label = src
+        sink_xy, sink_label = dst
+        # 显式指定时，两个端点需落在同一连续走线分量内
+        s_node, e_node = nearest_node(source_xy), nearest_node(sink_xy)
+        if comp_id[s_node] != comp_id[e_node]:
+            raise ValueError(
+                f"网络 {spec.net} 的 {source_label} 与 {sink_label} 不在同一段连续走线上"
+                f"（该网络共 {n_components} 个走线分量，可能靠铜皮或元件引脚跨接）；"
+                "求解器不臆造跨分量连接，请指定同一连续铜上的两端点"
+            )
+    else:
+        # 自动模式：按焊盘归属的连续走线分量分组，选最大分量内距离最远的一对焊盘
+        by_comp: Dict[int, List[Tuple[Tuple[float, float], str]]] = {}
+        for p in pads:
+            by_comp.setdefault(comp_id[nearest_node(p["xy"])], []).append((p["xy"], p["label"]))
+        if by_comp:
+            best_comp = max(by_comp, key=lambda c: (len(by_comp[c]), comp_size.get(c, 0)))
+            group = by_comp[best_comp]
+            if len(group) < 2:
+                raise ValueError(f"网络 {spec.net} 最大连续走线分量内仅有 {len(group)} 个定位焊盘")
+            best = max(((a, b) for a in group for b in group),
+                       key=lambda ab: math.hypot(ab[0][0][0] - ab[1][0][0], ab[0][0][1] - ab[1][0][1]))
+            (source_xy, sl), (sink_xy, dl) = best
+            source_label, sink_label = sl, dl
+            assumptions.append("未指定源/汇，自动选取最大连续走线分量内距离最远的一对焊盘作为供电路径端点")
+        else:
+            # 无焊盘坐标：在最大连通分量内取最远两个走线端点
+            best_comp = max(comp_size, key=comp_size.get)
+            comp_nodes = [n for n, c in comp_id.items() if c == best_comp]
+            end_xy = [(n[1] * 0.5, n[2] * 0.5) for n in comp_nodes]
+            best = max(((a, b) for a in end_xy for b in end_xy),
+                       key=lambda ab: math.hypot(ab[0][0] - ab[1][0], ab[0][1] - ab[1][1]))
+            source_xy, sink_xy = best
+            source_label, sink_label = f"({source_xy[0]:g},{source_xy[1]:g})", f"({sink_xy[0]:g},{sink_xy[1]:g})"
+            assumptions.append("未指定源/汇且无可用焊盘坐标，自动选取最大连续走线分量内最远两端点估计供电路径")
 
     start = nearest_node(source_xy)
     end = nearest_node(sink_xy)
@@ -409,6 +456,68 @@ def solve_path(geo: BoardGeometry, spec: CurrentSpec, target_delta_t: float = 10
         bottleneck=bottleneck, target_delta_t_c=target_delta_t,
         assumptions=assumptions, warnings=warnings,
     )
+
+
+def _point_seg_dist(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+    dx, dy = bx - ax, by - ay
+    denom = dx * dx + dy * dy
+    if denom <= 1e-12:
+        return math.hypot(px - ax, py - ay)
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / denom))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def _seg_seg_dist(a, b) -> float:
+    """两条线段的最短距离（mil）。"""
+    ax1, ay1, ax2, ay2 = a["x1"], a["y1"], a["x2"], a["y2"]
+    bx1, by1, bx2, by2 = b["x1"], b["y1"], b["x2"], b["y2"]
+    # 先判相交
+    def cross(ox, oy, px, py, qx, qy):
+        return (px - ox) * (qy - oy) - (py - oy) * (qx - ox)
+    c1 = cross(ax1, ay1, ax2, ay2, bx1, by1)
+    c2 = cross(ax1, ay1, ax2, ay2, bx2, by2)
+    c3 = cross(bx1, by1, bx2, by2, ax1, ay1)
+    c4 = cross(bx1, by1, bx2, by2, ax2, ay2)
+    if c1 * c2 < 0 and c3 * c4 < 0:
+        return 0.0
+    return min(
+        _point_seg_dist(ax1, ay1, bx1, by1, bx2, by2),
+        _point_seg_dist(ax2, ay2, bx1, by1, bx2, by2),
+        _point_seg_dist(bx1, by1, ax1, ay1, ax2, ay2),
+        _point_seg_dist(bx2, by2, ax1, ay1, ax2, ay2),
+    )
+
+
+def max_safe_width(geo: BoardGeometry, seg: SegmentResult, net: str,
+                   clearance_mil: float = 1.0, margin_mil: float = 2.0) -> float:
+    """按同层异网走线/过孔的外缘最小间距，估算该段可加宽到的最大安全线宽。
+
+    考虑对方走线的半宽/过孔半径，并留 clearance + 余量（覆盖未建模的焊盘半径）。
+    这是保守静态估算，最终仍须以原生 DRC 门禁为准。
+    """
+    allowance = math.inf
+    for other in geo.segments:
+        if other["id"] == seg.record_id or other["layer"] != seg.layer:
+            continue
+        if other["net"] == net:
+            continue
+        gap = _seg_seg_dist(seg.__dict__, other) - other["width"] / 2.0 - clearance_mil - margin_mil
+        allowance = min(allowance, gap)
+    via_radius = {}
+    for p in geo.doc.by_type("VIA"):
+        try:
+            via_radius[p.id] = float(p.attrs.get("viaDiameter") or 24.0) / 2.0
+        except (TypeError, ValueError):
+            via_radius[p.id] = 12.0
+    for v in geo.vias:
+        if v["net"] == net:
+            continue
+        gap = _point_seg_dist(v["x"], v["y"], seg.x1, seg.y1, seg.x2, seg.y2) - via_radius.get(v.get("id"), 12.0) - clearance_mil - margin_mil
+        allowance = min(allowance, gap)
+    if not math.isfinite(allowance):
+        return seg.recommended_width_mil
+    # allowance = 中心线距 - 对方半宽 - clearance - 余量 = 允许的最大半宽
+    return max(seg.width_mil, 2.0 * allowance)
 
 
 def patch_widths(source_text: str, fixes: Dict[str, float]) -> Tuple[str, List[str]]:
@@ -509,13 +618,92 @@ def load_board_geometry(project_path: str, board_uuid: Optional[str] = None) -> 
     return BoardGeometry(doc, src)
 
 
+def _copy_project_tree(project_path: str, dst_root: str) -> str:
+    """把工程所在目录树完整复制到隔离目录，返回新 .eprj3 路径。"""
+    import shutil
+    root = os.path.dirname(os.path.abspath(project_path))
+    rel = os.path.relpath(os.path.abspath(project_path), root)
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__", "node_modules")]
+        target = os.path.join(dst_root, os.path.relpath(dirpath, root))
+        os.makedirs(target, exist_ok=True)
+        for fn in filenames:
+            src = os.path.join(dirpath, fn)
+            if os.path.getsize(src) > 30 * 1024 * 1024:
+                continue  # 跳过超大非工程附件
+            shutil.copy2(src, os.path.join(target, fn))
+    return os.path.join(dst_root, rel)
+
+
+def verify_writeback_drc(project_path: str, board_uuid: str, patched_source_path: str,
+                         exe: str = "") -> Dict:
+    """在完整工程隔离副本上替换 .epcb2 并运行原生 DRC，验证不新增违规。"""
+    import shutil
+    import tempfile
+    from .cli_bridge import probe_board
+    root = os.path.dirname(os.path.abspath(project_path))
+    original_src = find_pcb_source(project_path, board_uuid)
+    if not original_src:
+        return {"available": False, "error": "未找到该 PCB 的原始 .epcb2 源文件"}
+    rel_src = os.path.relpath(os.path.abspath(original_src), root)
+    if rel_src.startswith(".."):
+        return {"available": False, "error": "原始源文件不在工程目录树内"}
+    with open(patched_source_path, "r", encoding="utf-8", newline="") as f:
+        content = f.read()
+    tmp = tempfile.mkdtemp(prefix="panelguard_drc_")
+    try:
+        copy_eprj = _copy_project_tree(project_path, tmp)
+        patched_copy = os.path.join(tmp, rel_src)
+        with open(patched_copy, "w", encoding="utf-8", newline="") as f:
+            f.write(content)
+        probed = probe_board(copy_eprj, board_uuid, with_drc=True, exe=exe)
+        return {
+            "available": probed.get("available", False),
+            "drc": probed.get("drc"),
+            "error": probed.get("error"),
+        }
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def drc_guided_width(current_width: float, drc: Dict, record_id: str,
+                     margin_mil: float = 0.9) -> Optional[float]:
+    """根据原生 DRC 的 Safe Spacing 违规量，给出下一步折减后的线宽。"""
+    violations = (drc or {}).get("violations") or []
+    deltas = []
+    for v in violations:
+        if v.get("errorType") != "Safe Spacing" or v.get("obj1") != record_id:
+            continue
+        try:
+            gap = float(v.get("clearance", 0)) - float(v.get("minDistance", 0))
+        except (TypeError, ValueError):
+            continue
+        deltas.append(max(0.0, gap) + margin_mil)
+    if not deltas:
+        return None
+    return max(1.0, current_width - 2.0 * max(deltas))
+
+
 def run_case(project_path: str, spec: CurrentSpec, out_dir: str = "solver_out",
              board_uuid: Optional[str] = None, target_delta_t: float = 10.0,
-             writeback: bool = True) -> Dict:
-    """端到端跑通：解析 → 求解 → 写回隔离副本 → CLI 复验，返回可序列化结果。"""
+             writeback: bool = True, use_cli: bool = True,
+             cli_drc_verify: bool = True) -> Dict:
+    """端到端：CLI 焊盘校准 → 求解 → 写回隔离副本 → format validate + 原生 DRC 复验 → HTML 报告。"""
+    from .cli_bridge import probe_board
+    from .thermal_report import render_thermal_report
+
     geo = load_board_geometry(project_path, board_uuid)
-    result = solve_path(geo, spec, target_delta_t)
+    cli_pads: Optional[List[Dict]] = None
+    cli_drc = None
+    if use_cli:
+        probed = probe_board(project_path, geo.doc.uuid, with_drc=True)
+        if probed.get("available"):
+            cli_pads = probed.get("pads") or None
+            cli_drc = probed.get("drc")
+    result = solve_path(geo, spec, target_delta_t, cli_pads=cli_pads)
     payload = result.to_dict()
+    payload["cli_drc"] = cli_drc
+    payload["cli_pads_count"] = len(cli_pads or [])
     if not geo.source_path:
         payload["validation"] = {"available": False, "error": "未找到该 PCB 的 .epcb2 源文件"}
         return payload
@@ -525,22 +713,65 @@ def run_case(project_path: str, spec: CurrentSpec, out_dir: str = "solver_out",
     payload["source_file"] = geo.source_path
     payload["baseline_validation"] = base.get("summary", {"error": None, "warning": None})
     if writeback and result.bottleneck and result.bottleneck.delta_t_c > target_delta_t:
-        fixes = {result.bottleneck.record_id: round(result.bottleneck.recommended_width_mil, 4)}
-        fixed, changed = patch_widths(text, fixes)
-        if changed:
-            os.makedirs(out_dir, exist_ok=True)
-            dst = os.path.join(out_dir, os.path.basename(geo.source_path))
+        thermal_width = result.bottleneck.recommended_width_mil
+        safe_width = max_safe_width(geo, result.bottleneck, result.net)
+        write_width = min(thermal_width, safe_width)
+        rid = result.bottleneck.record_id
+        os.makedirs(out_dir, exist_ok=True)
+        dst = os.path.join(out_dir, os.path.basename(geo.source_path))
+        before_err = base.get("summary", {}).get("error", 0)
+        max_iter = 6 if (cli_drc_verify and use_cli) else 1
+        iterations: List[Dict] = []
+        wb: Dict = {
+            "changed_records": [rid],
+            "thermal_width_mil": round(thermal_width, 2),
+            "static_spacing_limit_mil": round(safe_width, 2),
+            "spacing_limited": safe_width < thermal_width - 0.01,
+            "output_file": dst,
+            "iterations": iterations,
+        }
+        for step in range(max_iter):
+            fixed, changed = patch_widths(text, {rid: round(write_width, 4)})
+            if not changed:
+                break
             with open(dst, "w", encoding="utf-8", newline="") as f:
                 f.write(fixed)
             after = validate_with_cli(dst)
-            before_err = base.get("summary", {}).get("error", 0)
             after_err = after.get("summary", {}).get("error", 0)
-            payload["writeback"] = {
-                "changed_records": changed,
-                "output_file": dst,
+            wb.update({
+                "manufacturable_width_mil": round(write_width, 2),
                 "after_validation": after.get("summary", {}),
                 "no_new_errors": after_err <= before_err,
-            }
+            })
+            if not (cli_drc_verify and use_cli):
+                break
+            verified = verify_writeback_drc(project_path, geo.doc.uuid, dst)
+            drc = verified.get("drc")
+            wb["cli_drc_after"] = drc
+            wb["cli_drc_error"] = verified.get("error")
+            cnt = (drc or {}).get("totalCount")
+            iterations.append({"width_mil": round(write_width, 2), "drc_count": cnt,
+                               "state": (drc or {}).get("state")})
+            if drc and cnt == 0:
+                wb["cli_drc_no_new_violations"] = True
+                wb["converged"] = True
+                break
+            wb["cli_drc_no_new_violations"] = False
+            nxt = drc_guided_width(write_width, drc, rid) if drc else None
+            if nxt is None or nxt >= write_width - 0.1 or step == max_iter - 1 or nxt <= result.bottleneck.width_mil:
+                wb["converged"] = False
+                break
+            write_width = nxt
+        achievable_dt = ipc2221_delta_t(
+            spec.amps, wb.get("manufacturable_width_mil", result.bottleneck.width_mil),
+            geo.copper_mil, result.external_layers)
+        wb["achievable_delta_t_c"] = round(achievable_dt, 2)
+        payload["writeback"] = wb
+    os.makedirs(out_dir, exist_ok=True)
+    report_path = os.path.join(out_dir, "载流温升报告.html")
+    with open(report_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(render_thermal_report(geo, result, payload))
+    payload["report_html"] = report_path
     return payload
 
 
@@ -559,12 +790,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--target-dt", type=float, default=10.0, help="目标温升 ℃（默认 10）")
     ap.add_argument("--out", default="solver_out", help="隔离副本输出目录")
     ap.add_argument("--no-writeback", action="store_true", help="只求解，不生成加宽后的隔离副本")
+    ap.add_argument("--no-cli", action="store_true", help="不启用 CLI 焊盘校准与原生 DRC（快速离线模式）")
+    ap.add_argument("--no-cli-drc", action="store_true", help="跳过写回副本的原生 DRC 复验")
     args = ap.parse_args(argv)
     try:
         payload = run_case(
             args.project, CurrentSpec(args.net, args.amps, args.source, args.sink),
             out_dir=args.out, board_uuid=args.board, target_delta_t=args.target_dt,
-            writeback=not args.no_writeback,
+            writeback=not args.no_writeback, use_cli=not args.no_cli,
+            cli_drc_verify=not args.no_cli_drc,
         )
     except (ValueError, OSError) as e:
         print(f"[错误] {e}", file=__import__("sys").stderr)

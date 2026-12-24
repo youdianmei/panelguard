@@ -8,9 +8,11 @@ import unittest
 
 from panelguard.solver import (
     CurrentSpec,
+    drc_guided_width,
     ipc2221_delta_t,
     ipc2221_min_width,
     load_board_geometry,
+    max_safe_width,
     patch_widths,
     run_case,
     solve_path,
@@ -82,22 +84,56 @@ class TestThermalSolver(unittest.TestCase):
     def test_4_end_to_end_cli_gate_output(self):
         tmp = tempfile.mkdtemp(prefix="panelguard_case_")
         try:
-            out = run_case(GPS, CurrentSpec("VBAT", 3.0), out_dir=tmp, board_uuid=GPS_V1)
+            out = run_case(GPS, CurrentSpec("VBAT", 3.0), out_dir=tmp, board_uuid=GPS_V1,
+                           use_cli=False, cli_drc_verify=False)
             self.assertEqual(out["net"], "VBAT")
             self.assertGreater(out["max_delta_t_c"], 10)
             wb = out.get("writeback", {})
             self.assertTrue(wb.get("no_new_errors", False))
             self.assertTrue(os.path.isfile(wb["output_file"]))
+            self.assertTrue(os.path.isfile(out["report_html"]))
+            self.assertIn("热目标与工艺约束", open(out["report_html"], encoding="utf-8").read())
         finally:
             shutil.rmtree(tmp)
 
-    def test_5_invalid_inputs_fail_honestly(self):
+    def test_5_static_spacing_and_drc_guidance(self):
+        r = solve_path(self.geo, CurrentSpec("VBAT", 3.0))
+        safe = max_safe_width(self.geo, r.bottleneck, r.net)
+        self.assertGreaterEqual(safe, r.bottleneck.width_mil)
+        self.assertLess(safe, r.bottleneck.recommended_width_mil)
+        drc = {"violations": [{"errorType": "Safe Spacing", "obj1": r.bottleneck.record_id,
+                               "minDistance": 0.35, "clearance": 0.6}]}
+        nxt = drc_guided_width(safe, drc, r.bottleneck.record_id)
+        self.assertIsNotNone(nxt)
+        self.assertLess(nxt, safe)
+
+    def test_6_invalid_inputs_fail_honestly(self):
         with self.assertRaises(ValueError):
             solve_path(self.geo, CurrentSpec("VBAT", 0))
         with self.assertRaises(ValueError):
             solve_path(self.geo, CurrentSpec("NO_SUCH_NET", 1.0))
         with self.assertRaises(ValueError):
             solve_path(self.geo, CurrentSpec("VBAT", 1.0, source="X99:1", sink="X99:2"))
+
+
+@unittest.skipUnless(os.path.isfile(GPS), "需先运行 python benchmarks/fetch_benchmarks.py")
+@unittest.skipUnless(os.path.isfile(r"C:\Program Files\lceda-pro\lceda-pro.exe"),
+                     "需安装嘉立创 EDA 专业版 CLI 4.1.140+")
+class TestCliBridge(unittest.TestCase):
+    def test_cli_pads_and_native_drc(self):
+        from panelguard.cli_bridge import probe_board
+        probed = probe_board(GPS, GPS_V1, with_drc=True)
+        self.assertTrue(probed["available"], probed.get("error"))
+        self.assertEqual(len(probed["pads"]), 148)
+        self.assertTrue(any(p["label"] == "U1:1" and p["net"] == "VBAT" for p in probed["pads"]))
+        self.assertEqual(probed["drc"]["state"], "passed")
+        self.assertEqual(probed["drc"]["totalCount"], 0)
+        # 用 CLI 实测焊盘坐标精确求解同一连续走线分量内两端
+        geo = load_board_geometry(GPS, GPS_V1)
+        r = solve_path(geo, CurrentSpec("VBAT", 1.0, source="U1:1", sink="J1:1"),
+                       cli_pads=probed["pads"])
+        self.assertGreater(len(r.segments), 0)
+        self.assertTrue(any("CLI" in a for a in r.assumptions))
 
 
 if __name__ == "__main__":
