@@ -71,7 +71,7 @@ python benchmarks/run_benchmark.py
 python -m unittest discover -s tests -v
 ```
 
-依赖仅 Python 3.10+ 标准库；如需安装为全局命令可执行 `python -m pip install -e .`，之后直接运行 `panelguard "<工程>.eprj3" -o out`。
+依赖仅 Python 3.10+ 标准库；如需安装为全局命令可执行 `python -m pip install -e .`，之后直接运行 `panelguard "<工程>.eprj3" -o out`（若提示找不到命令，把 Python 安装目录下的 `Scripts` 加入 PATH，或始终用 `python -m panelguard.cli`）。
 真实基准工程来自公开仓库，评测前先执行 `python benchmarks/fetch_benchmarks.py`（已在本地缓存则跳过）。
 
 ### 可运行测试案例与预期结果
