@@ -70,6 +70,22 @@ python3 benchmarks/run_benchmark.py
 python3 -m unittest discover -s tests -v
 ```
 
+依赖仅 Python 3.10+ 标准库；如需以包方式安装可执行 `python3 -m pip install -e .`。
+真实基准工程来自公开仓库，评测前先执行 `python3 benchmarks/fetch_benchmarks.py`（已在本地缓存则无需重复拉取）。
+
+### 可运行测试案例与预期结果
+
+| 案例 | 运行命令 | 预期结果 |
+|---|---|---|
+| 1 · 解析核心 | `python3 -m unittest tests.test_core -v` | 5 个测试 OK：V3 最终一致性（ticket/client/原子删除）、按 `profile` 区分真实 PCB/SCH_PAGE 与 250 个内嵌库文档、`PAD_NET` 48/48 元件 250 焊盘全覆盖无假重号、SCH 属性合并得 37/48 C 号、异常网络判定 |
+| 2 · 真实工程 | `python3 -m unittest tests.test_real_projects -v` | 6 个测试 OK：GPS Tracker 报告 79/100、单脚网络 `BUSY/IRQ/RXEN/$1N427/$1N7062` 与作者 README 吻合、纯原理图 20/100 与空 PCB 45/100 诚实低分、11 工程 64/64 真值断言 |
+| 3 · 基准评测 | `python3 benchmarks/run_benchmark.py` | 输出 `11 个真实工程 / 64 条真值断言 / 命中 64 条 / 准确率 1.0000`，并更新 `benchmarks/results.json` |
+| 4 · CLI 端到端 | `python3 -m panelguard.cli "benchmarks/data/gps_tracker/hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3" -o out` | 打印 `PCB 2 / SCH页 5 / 元件 48`、`能力 5 通过 5`、`可复刻性 79/100 (需补料/核对后下单)`，生成 6 个产物文件 |
+
+### 演示视频
+
+`demo/panelguard_demo.mp4` 展示真实使用场景、CLI 操作、异常与条件变化处理、64/64 真值评测与 11 个测试；所有终端画面来自真实运行，原始输出保存在 `demo/demo_run.log`，录制脚本为 `demo/record_demo.py`（可独立复现），视频简介模板见 `demo/DEMO.md`。
+
 ## 五项能力（可插拔底座）
 
 `Engine` + `BaseCheck`，新增能力只需继承注册，不动解析核心：

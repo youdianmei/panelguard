@@ -13,8 +13,8 @@
 | A9 | CLI 端到端（检测 + 6 类产物 + `--doctor/--list`） | 命令行对真实工程实测 | 已通过 |
 | A10 | ≥3 个可运行测试案例 | 11 个 unittest 全部通过（5 核心 + 6 真实工程） | 已通过 |
 | A11 | 基准一键复现 | `benchmarks/fetch_benchmarks.py` 从公开 GitHub 拉取 11 个真实 `.eprj3` 工程 | 已通过 |
-| A12 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | 录制「真实工程体检 → 异常处理 → 对照真值」全过程 | 待办 |
-| A13 |  GitHub 公开仓库推送与赛事页报名立项 | 连续真实 commit 已具备，待用户本人建仓并报名 | 待办 |
+| A12 | 演示视频（含 `#嘉立创EDA AI生态热身赛` 话题） | `demo/panelguard_demo.mp4`（75.7 秒，8 章节）：使用场景 → CLI 探测 → 真实工程体检 → 条件变化/异常处理 → 64/64 真值 → 11 个测试 → 边界与复现；全部终端画面来自真实运行，日志见 `demo/demo_run.log`，录制脚本 `demo/record_demo.py` | 已通过 |
+| A13 | GitHub 公开仓库推送与赛事页报名立项 | 连续真实 commit、中文 README、目标验收表、测试案例与视频简介 `demo/SUBMISSION.md` 已就绪；一键建仓推送脚本 `demo/publish_github.py` 已备妥。因本机无 GitHub/嘉立创账号登录态，须由参赛者本人账号完成推送与实名报名 | 待本人账号执行 |
 
 ## 诚实边界
 

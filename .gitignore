@@ -4,3 +4,5 @@ out/
 out_*/
 debug.log
 benchmarks/data/
+demo/_check*.png
+demo/_final*.png

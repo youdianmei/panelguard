@@ -1,0 +1,94 @@
+PanelGuard 演示视频真实运行日志（逐条命令与原始标准输出）
+话题: #嘉立创EDA AI生态热身赛
+
+===== [doctor] =====
+$ python3 -m panelguard.cli --doctor
+{
+  "installed": true,
+  "exe": "C:\\Program Files\\lceda-pro\\lceda-pro.exe",
+  "doctor": "{\"ok\":true,\"value\":{\"endpoint\":\"JLCEDAProffc8c7e7\",\"connected\":true,\"bridgeVersion\":\"4.1.140.8cc86230\",\"versionMatch\":true,\"resultChannel\":true},\"logs\":[],\"durationMs\":50}"
+}
+
+===== [list] =====
+$ python3 -m panelguard.cli --list
+bom_readiness          BOM 可采购性：立创编号/型号覆盖率、需自行选型器件清单
+sch_pcb_consistency    SCH↔PCB 位号一致性：漏装/多出/同板重号、未布板状态
+net_integrity          网络完整性：单脚悬空网络、异常命名、未连接焊盘
+fabrication_profile    制造参数自动提取：层数、板框、最小线宽/过孔、铺铜与叠层
+replication_report     汇总可复刻性评分与面向复刻者的中文行动清单
+
+===== [gps] =====
+$ python3 -m panelguard.cli benchmarks\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3 -o demo/out_gps
+工程: nrf52840 gps tracker | PCB 2 | SCH页 5 | 元件 48
+能力 5 通过 5 | 阻断 0 | 警告 5 | 可复刻性 79/100 (需补料/核对后下单)
+  [PASS] bom_readiness          {'components': 48, 'with_lcsc': 37, 'with_mpn_only': 2, 'unidentified': 9, 'lcsc_coverage': 0.7708, 'identifiable_coverage': 0.8125, 'author_bom_crosscheck': {'file': 'BOM.csv', 'board_designators': 44, 'matched_in_author_bom': 16, 'match_rate': 0.3636}}
+  [PASS] sch_pcb_consistency    {'pcb_docs': 2, 'sch_pages': 5, 'pcb_designators': 44, 'sch_designators': 43, 'only_pcb': 1, 'only_sch': 0, 'consistency_rate': 0.9773}
+  [PASS] net_integrity          {'pcb_pads': 250, 'nets': 46, 'single_pad_nets': 5, 'abnormal_net_names': 2, 'unconnected_pads': 43, 'unconnected_rate': 0.172}
+  [PASS] fabrication_profile    {'boards': 2, 'total_tracks': 592, 'total_vias': 145}
+  [PASS] replication_report     {'replication_score': 79, 'level': '需补料/核对后下单', 'pcbs': 2, 'sch_pages': 5, 'components': 48, 'pads': 250}
+产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_gps
+
+===== [case1] =====
+$ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case1_power_regulator\case1_power_regulator.eprj3 -o demo/out_abnormal
+工程: case1_power_regulator | PCB 0 | SCH页 1 | 元件 0
+能力 5 通过 2 | 阻断 3 | 警告 1 | 可复刻性 20/100 (需人工处理后再下单)
+  [FAIL] bom_readiness          {'components': 0, 'lcsc_coverage': 0.0, 'mpn_coverage': 0.0}
+  [FAIL] sch_pcb_consistency    {'pcb_docs': 0, 'sch_pages': 1}
+  [PASS] net_integrity          {'pcb_pads': 0, 'nets': 0, 'single_pad_nets': 0, 'abnormal_net_names': 0, 'unconnected_pads': 0, 'unconnected_rate': 0.0}
+  [FAIL] fabrication_profile    {'boards': 0, 'total_tracks': 0, 'total_vias': 0}
+  [PASS] replication_report     {'replication_score': 20, 'level': '需人工处理后再下单', 'pcbs': 0, 'sch_pages': 1, 'components': 0, 'pads': 0}
+产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_abnormal
+
+===== [breath] =====
+$ python3 -m panelguard.cli benchmarks\qingpingdiao\benchmarks\case9_breath555_real_board\BREATH-555.eprj3 -o demo/out_abnormal
+工程: BREATH-555 | PCB 1 | SCH页 1 | 元件 28
+能力 5 通过 4 | 阻断 1 | 警告 1 | 可复刻性 60/100 (需补料/核对后下单)
+  [FAIL] bom_readiness          {'components': 28, 'with_lcsc': 0, 'with_mpn_only': 0, 'unidentified': 28, 'lcsc_coverage': 0.0, 'identifiable_coverage': 0.0, 'author_bom_crosscheck': {}}
+  [PASS] sch_pcb_consistency    {'pcb_docs': 1, 'sch_pages': 1, 'pcb_designators': 28, 'sch_designators': 28, 'only_pcb': 0, 'only_sch': 0, 'consistency_rate': 1.0}
+  [PASS] net_integrity          {'pcb_pads': 89, 'nets': 20, 'single_pad_nets': 0, 'abnormal_net_names': 0, 'unconnected_pads': 8, 'unconnected_rate': 0.0899}
+  [PASS] fabrication_profile    {'boards': 1, 'total_tracks': 194, 'total_vias': 2}
+  [PASS] replication_report     {'replication_score': 60, 'level': '需补料/核对后下单', 'pcbs': 1, 'sch_pages': 1, 'components': 28, 'pads': 89}
+产物: 6 个文件 -> E:\work buddy\2026-12-24-11-22-22\panelguard\demo\out_abnormal
+
+===== [benchmark] =====
+$ python3 benchmarks/run_benchmark.py
+nrf52840 gps tracker         truth 11/11 | score  79 | errors 0 warnings 5
+case1_power_regulator        truth 5/5 | score  20 | errors 3 warnings 1
+case2_opamp_filter           truth 5/5 | score  20 | errors 3 warnings 1
+case3_mcu_pwm_adc            truth 5/5 | score  20 | errors 3 warnings 1
+case4_fault_tolerance        truth 5/5 | score  20 | errors 3 warnings 1
+case5_power_amp_adc          truth 5/5 | score  45 | errors 1 warnings 3
+case6_buck_pdn_4layer        truth 5/5 | score  45 | errors 1 warnings 3
+case7_bridge_ina_adc         truth 5/5 | score  45 | errors 1 warnings 3
+case8_hbridge_motor_drv      truth 5/5 | score  45 | errors 1 warnings 3
+BREATH-555                   truth 7/7 | score  60 | errors 1 warnings 1
+rc_filter_demo               truth 6/6 | score  66 | errors 1 warnings 2
+TOTAL {'projects': 11, 'ground_truth_assertions': 64, 'matched': 64, 'accuracy': 1.0}
+
+===== [tests] =====
+$ python3 -m unittest discover -s tests -v
+test_atomic_delete_empty_inner (test_core.TestV3Parser.test_atomic_delete_empty_inner) ... ok
+test_final_consistency_keeps_higher_ticket (test_core.TestV3Parser.test_final_consistency_keeps_higher_ticket) ... ok
+test_final_consistency_tie_keeps_smaller_client (test_core.TestV3Parser.test_final_consistency_tie_keeps_smaller_client)
+官方规则：ticket 相同时文档头 client 小者胜。 ... ok
+test_keyed_net_id_and_diff_pair (test_core.TestV3Parser.test_keyed_net_id_and_diff_pair) ... ok
+test_real_attr_and_padnet_link (test_core.TestV3Parser.test_real_attr_and_padnet_link)
+真实关联链：COMPONENT + ATTR(Designator/Footprint) + PAD_NET(padNet)。 ... ok
+test_1_index_distinguishes_design_docs_from_embedded_libs (test_real_projects.TestRealOpenSourceProjects.test_1_index_distinguishes_design_docs_from_embedded_libs)
+真实工程有 2 PCB / 5 SCH_PAGE，250 个内嵌库文档不得误判为板卡。 ... ok
+test_2_padnet_full_pin_coverage_no_fake_duplicates (test_real_projects.TestRealOpenSourceProjects.test_2_padnet_full_pin_coverage_no_fake_duplicates)
+PAD_NET 精确关联：48/48 元件有引脚，无 44 个重复位号误报。 ... ok
+test_3_sch_attr_merge_real_lcsc_coverage (test_real_projects.TestRealOpenSourceProjects.test_3_sch_attr_merge_real_lcsc_coverage)
+合并原理图属性后真实 LCSC 覆盖 37/48 (0.7708)，与作者 README 一致。 ... ok
+test_4_real_net_issues_match_author_readme (test_real_projects.TestRealOpenSourceProjects.test_4_real_net_issues_match_author_readme)
+单脚网络 BUSY/IRQ/RXEN 与作者 README『未使用/预留』一致，异常 $ 网络被检出。 ... ok
+test_5_unrouted_and_empty_pcb_projects_scored_honestly (test_real_projects.TestRealOpenSourceProjects.test_5_unrouted_and_empty_pcb_projects_scored_honestly)
+纯原理图与空 PCB 工程不得虚报可下单。 ... ok
+test_6_full_ground_truth_benchmark (test_real_projects.TestRealOpenSourceProjects.test_6_full_ground_truth_benchmark)
+11 个真实工程、64 条人工核验真值断言全部命中。 ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.419s
+
+OK
+
