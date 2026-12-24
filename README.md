@@ -46,8 +46,8 @@ python -m panelguard.solver "<工程>.eprj3" --net VBAT --amps 3 --no-cli
 | CLI 焊盘校准 | `open --headless` → `openDocument(pcbUuid)` → `getAllPinsByPrimitiveId`，读出 **148/148** 精确 `位号:引脚 + 板坐标 + 网络**（如 `U1:1 / J1:1 / M1:2`）；未自行推算焊盘变换 |
 | 原生 DRC 基线 | `pcb_Drc.checkDetailed` → `state=passed, totalCount=0` |
 | 铜厚 | `LAYER_PHYS` 解析 `Outer layer thickness 1oz`，非假设 |
-| `VBAT = 1 A` | 供电路径 13 段、总电阻 9.58 mΩ、最高温升 13.4 ℃ |
-| `VBAT = 3 A` | 瓶颈段 20 mil，IPC-2221 建议 **197.0 mil** 才能压到 10 ℃ |
+| `VBAT = 1 A` | `U1:1 → J1:1`，13 段、总电阻 9.58 mΩ、最高温升 8.81 ℃（低于 10 ℃ 目标） |
+| `VBAT = 3 A` | 同路径总电阻 9.58 mΩ、最高温升 40.08 ℃；瓶颈段 20 mil，IPC-2221 建议 **197.0 mil** 才能压到 10 ℃ |
 | 热力学建议直接写回 | 原生 DRC **19 项 Safe Spacing 违规** → 门禁拦截 |
 | 静态间距折算（31.26 mil） | 原生 DRC **4 项违规** |
 | DRC 反馈迭代折减（31.26 → 21.20 mil） | 仍剩 1 项与 SMD Pad 间距差 0.25 mil + 2 项 L2 `No Connection`，**未收敛** |

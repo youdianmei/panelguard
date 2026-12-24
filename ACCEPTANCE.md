@@ -8,7 +8,7 @@
 | A4 | 从 `LAYER_PHYS` 解析真实铜厚（GPS v1 实测 1 oz），从 `LINE/VIA/POUR` 提取板级几何 | `test_2_real_board_power_paths`；`solver.copper_oz_from_doc` | 已通过 |
 | A5 | 经 CLI `open --headless` + `openDocument` 激活画布 + `getAllPinsByPrimitiveId` 读取真实焊盘板坐标，不自行推算封装旋转 | `tests/test_solver.py::TestCliBridge`：148/148 焊盘、`U1:1/J1:1/M1:2` 精确对应；`probe_board` 工程树就绪轮询 | 已通过 |
 | A6 | 调用 EDA 原生 `pcb_Drc.checkDetailed` 取得基线结果（GPS v1：`state=passed, totalCount=0`） | `TestCliBridge.test_cli_pads_and_native_drc` | 已通过 |
-| A7 | 最小电阻路径（Dijkstra）+ IPC-2221 逐段温升与反解，定位瓶颈段；电流由用户显式给出，绝不猜测 | `TestThermalSolver.test_1` / `test_2`；`VBAT 1A` 13 段 9.58 mΩ / 13.4 ℃，`3A` 瓶颈 20 mil → 建议 197.0 mil | 已通过 |
+| A7 | 最小电阻路径（Dijkstra）+ IPC-2221 逐段温升与反解，定位瓶颈段；电流由用户显式给出，绝不猜测 | `TestThermalSolver.test_1` / `test_2`；`VBAT 1A`（U1:1→J1:1）13 段 9.58 mΩ / 8.81 ℃，`3A` 40.08 ℃、瓶颈 20 mil → 建议 197.0 mil | 已通过 |
 | A8 | 同一网络多连续走线分量如实识别，只在同一连续铜内求解，不臆造跨分量连接 | GPS v1 `VBAT` 实测 3 个分量并显式提示；`solve_path` 分量判据 | 已通过 |
 | A9 | 静态间距上限估算（对方半宽 + clearance + 余量）与按记录 id 精确写回隔离副本，仅改目标行 `width` | `TestThermalSolver.test_3` / `test_5`；逐字节对比仅 1 行变化 | 已通过 |
 | A10 | CLI `format validate` 复验 + 原生 DRC 反馈迭代折减 + 门禁：未过 DRC 禁止标为可直接采用 | `TestThermalSolver.test_4`；真板实测 197mil→19项，31.26mil→4项，迭代至21.2mil仍未收敛并如实报告 | 已通过 |
